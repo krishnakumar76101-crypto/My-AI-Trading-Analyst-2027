@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My AI Trading Analyst</title>
+<style>
+body {
+  background: #101827;
+  color: white;
+  font-family: Arial;
+  text-align: center;
+  padding: 20px;
+}
+.card {
+  background: #1e293b;
+  padding: 20px;
+  border-radius: 15px;
+  margin-top: 20px;
+}
+button {
+  padding: 14px 25px;
+  background: #16a34a;
+  color: white;
+  border: 0;
+  border-radius: 8px;
+}
+</style>
+</head>
+<body>
+<h1>🤖 AI TRADING ANALYST</h1>
+<div class="card">
+<h2>BTC/USDT</h2>
+<p>My Personal Trading AI</p>
+<p id="signal">Waiting for analysis...</p>
+<button onclick="analyse()">ANALYSE MARKET</button>
+</div>
+<script>
+function analyse() {
+ document.getElementById("signal").innerText =
+ "DEMO MODE: Live market data not connected yet.";
+}
+</script>
+</body>
+</html>
