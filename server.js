@@ -1,27 +1,24 @@
-
-
-
 const express = require("express");
 const cors = require("cors");
+const path = require("path");
 
 const app = express();
 
 app.use(cors());
 app.use(express.json());
 
+// Dashboard files
+app.use(express.static(__dirname));
+
 app.get("/", (req, res) => {
-  res.json({
-    status: "online",
-    name: "AI Stock Trading Analyst 2027",
-    message: "AI Trading Backend is running"
-  });
+  res.sendFile(path.join(__dirname, "index.html"));
 });
 
 app.get("/api/health", (req, res) => {
   res.json({
     success: true,
     backend: "connected",
-    version: "2.0"
+    version: "2.1"
   });
 });
 
@@ -29,7 +26,7 @@ app.get("/api/market", (req, res) => {
   res.json({
     success: true,
     exchanges: ["NSE", "BSE"],
-    message: "Market data integration pending"
+    message: "Live market data not connected yet"
   });
 });
 
@@ -46,8 +43,8 @@ app.post("/api/analyze", (req, res) => {
   res.json({
     success: true,
     symbol: symbol.trim().toUpperCase(),
-    analysis: "AI analysis engine will be connected next.",
-    trading_mode: "Analysis only",
+    analysis: "AI analysis connection pending",
+    trading_mode: "Paper Trading",
     real_orders_enabled: false
   });
 });
@@ -55,5 +52,5 @@ app.post("/api/analyze", (req, res) => {
 const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => {
-  console.log(`AI Stock Analyst running on port ${PORT}`);
+  console.log("AI Stock Analyst running on port " + PORT);
 });
