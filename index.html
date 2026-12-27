@@ -1,45 +1,248 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>My AI Trading Analyst</title>
+<title>AI Trading Analyst</title>
 <style>
-body {
-  background: #101827;
-  color: white;
-  font-family: Arial;
-  text-align: center;
-  padding: 20px;
-}
-.card {
-  background: #1e293b;
-  padding: 20px;
-  border-radius: 15px;
-  margin-top: 20px;
-}
-button {
-  padding: 14px 25px;
-  background: #16a34a;
-  color: white;
-  border: 0;
-  border-radius: 8px;
-}
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#f1f5f9;font-family:Arial;padding:16px}
+header{text-align:center;padding:12px}
+h1{color:#38bdf8;font-size:25px}
+.sub{color:#94a3b8;font-size:13px}
+.card{background:#172235;padding:17px;border-radius:14px;margin:13px 0;border:1px solid #26364e}
+.price{font-size:30px;font-weight:bold;color:#38bdf8}
+.label{color:#94a3b8;font-size:13px}
+select,button{padding:12px;border-radius:8px;border:0;font-size:15px}
+select{background:#26364e;color:white;width:100%;margin:8px 0}
+button{background:#0284c7;color:white;width:100%;font-weight:bold;margin-top:8px}
+.signal{text-align:center;font-size:27px;font-weight:bold;padding:12px}
+.green{color:#22c55e}.red{color:#ef4444}.yellow{color:#facc15}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#26364e;padding:13px;border-radius:9px}
+.value{font-size:19px;font-weight:bold;margin-top:7px}
+.note{font-size:12px;color:#94a3b8;line-height:1.6}
+#status{font-size:13px;color:#facc15}
 </style>
 </head>
 <body>
+
+<header>
 <h1>🤖 AI TRADING ANALYST</h1>
+<div class="sub">Live BTC Market Analysis Dashboard</div>
+</header>
+
 <div class="card">
-<h2>BTC/USDT</h2>
-<p>My Personal Trading AI</p>
-<p id="signal">Waiting for analysis...</p>
-<button onclick="analyse()">ANALYSE MARKET</button>
+<div class="label">BTC / USDT LIVE PRICE</div>
+<div class="price" id="price">Loading...</div>
+<div class="label" id="updated">Waiting for market data</div>
 </div>
+
+<div class="card">
+<div class="label">SELECT TIMEFRAME</div>
+<select id="interval">
+<option value="1m">1 Minute</option>
+<option value="5m">5 Minutes</option>
+<option value="15m" selected>15 Minutes</option>
+<option value="1h">1 Hour</option>
+<option value="4h">4 Hours</option>
+<option value="1d">1 Day</option>
+</select>
+<button onclick="analyse()">ANALYSE MARKET</button>
+<p id="status">Connecting to market...</p>
+</div>
+
+<div class="card">
+<div class="label">TECHNICAL ANALYSIS SIGNAL</div>
+<div id="signal" class="signal yellow">WAITING</div>
+<div id="reason" class="note">Market data loading...</div>
+</div>
+
+<div class="card">
+<h3>📊 Indicators</h3>
+<div class="grid">
+<div class="stat">
+<div class="label">RSI (14)</div>
+<div class="value" id="rsi">--</div>
+</div>
+<div class="stat">
+<div class="label">EMA 9</div>
+<div class="value" id="ema9">--</div>
+</div>
+<div class="stat">
+<div class="label">EMA 21</div>
+<div class="value" id="ema21">--</div>
+</div>
+<div class="stat">
+<div class="label">MACD</div>
+<div class="value" id="macd">--</div>
+</div>
+</div>
+</div>
+
+<div class="card">
+<h3>🛡️ Risk Management</h3>
+<div class="grid">
+<div class="stat">
+<div class="label">Entry Price</div>
+<div class="value" id="entry">--</div>
+</div>
+<div class="stat">
+<div class="label">Stop Loss</div>
+<div class="value red" id="sl">--</div>
+</div>
+<div class="stat">
+<div class="label">Target 1 (2R)</div>
+<div class="value green" id="target">--</div>
+</div>
+<div class="stat">
+<div class="label">Risk/Reward</div>
+<div class="value" id="rr">--</div>
+</div>
+</div>
+</div>
+
+<div class="card">
+<h3>📈 Market Information</h3>
+<div id="market" class="note">No analysis yet.</div>
+</div>
+
+<div class="card note">
+<b>Important Disclaimer:</b><br>
+This is an experimental rule-based technical analysis tool.
+Signals are not guaranteed. It does not execute trades.
+Use demo trading only. Never risk money based only on this signal.
+</div>
+
 <script>
-function analyse() {
- document.getElementById("signal").innerText =
- "DEMO MODE: Live market data not connected yet.";
+const base="https://data-api.binance.vision";
+let busy=false;
+
+function ema(values,period){
+ let k=2/(period+1);
+ let result=values[0];
+ for(let i=1;i<values.length;i++){
+  result=values[i]*k+result*(1-k);
+ }
+ return result;
 }
+
+function rsi(values,period=14){
+ let gains=0,losses=0;
+ for(let i=values.length-period;i<values.length;i++){
+  let change=values[i]-values[i-1];
+  if(change>0) gains+=change;
+  else losses-=change;
+ }
+ let avgGain=gains/period;
+ let avgLoss=losses/period;
+ if(avgLoss===0)return 100;
+ return 100-(100/(1+avgGain/avgLoss));
+}
+
+function macdData(values){
+ let fast=[],slow=[];
+ for(let i=0;i<values.length;i++){
+  fast.push(ema(values.slice(0,i+1),12));
+  slow.push(ema(values.slice(0,i+1),26));
+ }
+ let line=fast.map((v,i)=>v-slow[i]);
+ return {
+  line:line[line.length-1],
+  previous:line[line.length-2],
+  signal:ema(line.slice(-9),9)
+ };
+}
+
+async function getJSON(url){
+ const response=await fetch(url);
+ if(!response.ok)throw new Error("Market API error: "+response.status);
+ return response.json();
+}
+
+async function analyse(){
+ if(busy)return;
+ busy=true;
+ document.getElementById("status").innerText="Fetching live market data...";
+ try{
+  const interval=document.getElementById("interval").value;
+  const [ticker,candles]=await Promise.all([
+   getJSON(base+"/api/v3/ticker/price?symbol=BTCUSDT"),
+   getJSON(base+"/api/v3/klines?symbol=BTCUSDT&interval="+interval+"&limit=150")
+  ]);
+
+  const price=Number(ticker.price);
+  const closes=candles.map(c=>Number(c[4]));
+  const highs=candles.map(c=>Number(c[2]));
+  const lows=candles.map(c=>Number(c[3]));
+
+  if(closes.length<30)throw new Error("Not enough candle data");
+
+  const e9=ema(closes.slice(-100),9);
+  const e21=ema(closes.slice(-100),21);
+  const rv=rsi(closes,14);
+  const m=macdData(closes);
+
+  let bullish=e9>e21 && m.line>m.signal && rv>50 && rv<70;
+  let bearish=e9<e21 && m.line<m.signal && rv<50;
+  let signal="HOLD";
+  let reason="Mixed indicators. Wait for confirmation.";
+  let cls="yellow";
+
+  if(bullish){
+   signal="BUY";
+   reason="EMA 9 above EMA 21, MACD bullish and RSI confirms momentum.";
+   cls="green";
+  }else if(bearish){
+   signal="SELL";
+   reason="EMA 9 below EMA 21, MACD bearish and RSI below 50.";
+   cls="red";
+  }
+
+  document.getElementById("price").innerText="$"+price.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+  document.getElementById("updated").innerText="Updated: "+new Date().toLocaleTimeString();
+  document.getElementById("signal").innerText=signal;
+  document.getElementById("signal").className="signal "+cls;
+  document.getElementById("reason").innerText=reason;
+
+  document.getElementById("rsi").innerText=rv.toFixed(2);
+  document.getElementById("ema9").innerText=e9.toFixed(2);
+  document.getElementById("ema21").innerText=e21.toFixed(2);
+  document.getElementById("macd").innerText=m.line.toFixed(2);
+
+  const tr=[];
+  for(let i=1;i<Math.min(15,candles.length);i++){
+   tr.push(Math.max(highs[i]-lows[i],
+    Math.abs(highs[i]-closes[i-1]),
+    Math.abs(lows[i]-closes[i-1])));
+  }
+  const atr=tr.reduce((a,b)=>a+b,0)/tr.length;
+
+  let stop=signal==="BUY"?price-1.5*atr:price+1.5*atr;
+  let target=signal==="BUY"?price+3*atr:price-3*atr;
+
+  document.getElementById("entry").innerText=price.toFixed(2);
+  document.getElementById("sl").innerText=signal==="HOLD"?"--":stop.toFixed(2);
+  document.getElementById("target").innerText=signal==="HOLD"?"--":target.toFixed(2);
+  document.getElementById("rr").innerText=signal==="HOLD"?"--":"1:2";
+
+  const change=((price-Number(candles[candles.length-2][4]))/Number(candles[candles.length-2][4]))*100;
+  document.getElementById("market").innerText=
+   "Pair: BTC/USDT | Timeframe: "+interval+
+   " | Latest candle volume: "+Number(candles[candles.length-1][5]).toFixed(4)+
+   " BTC | Price change from previous candle close: "+change.toFixed(3)+"%";
+
+  document.getElementById("status").innerText="Live market data loaded successfully.";
+ }catch(error){
+  document.getElementById("status").innerText="Error: "+error.message+". Try again.";
+ }finally{
+  busy=false;
+ }
+}
+
+analyse();
+setInterval(analyse,60000);
 </script>
 </body>
 </html>
