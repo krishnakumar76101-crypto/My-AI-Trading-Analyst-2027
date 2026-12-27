@@ -1,56 +1,354 @@
-const express = require("express");
-const cors = require("cors");
-const path = require("path");
 
-const app = express();
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-app.use(cors());
-app.use(express.json());
+<meta name="google-site-verification" content="woWNqSljmbYartbKS_2UiGQq0rlAz9i0NIfAuSVb9ts" />
 
-// Serve website dashboard
-app.use(express.static(__dirname));
+<title>AI Stock Trading Analyst 2027</title>
+<meta name="description" content="AI Stock Trading Analyst for NSE and BSE stocks. Analyze stocks, learn market trends and practice with paper trading.">
 
-app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname, "index.html"));
-});
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#080d18;
+ color:#eef4ff;
+ font-family:Arial,sans-serif;
+}
+header{
+ background:#111b2e;
+ padding:18px;
+ border-bottom:1px solid #26344c;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ flex-wrap:wrap;
+ gap:12px;
+}
+.logo{font-size:21px;font-weight:bold;color:#48a9ff}
+nav{display:flex;gap:12px;flex-wrap:wrap}
+nav a{color:#c7d6ed;text-decoration:none;font-size:13px}
+.container{max-width:1100px;margin:auto;padding:18px}
+.card{
+ background:#111b2e;
+ border:1px solid #253653;
+ border-radius:13px;
+ padding:18px;
+ margin-bottom:17px;
+}
+h2{font-size:19px;margin-top:0}
+.muted{color:#9baec9;font-size:13px}
+input,select,button{
+ padding:12px;
+ border-radius:8px;
+ border:1px solid #344966;
+ background:#091426;
+ color:white;
+ font-size:14px;
+}
+input{width:100%;margin:7px 0}
+button{
+ background:#0878e8;
+ border:0;
+ cursor:pointer;
+ font-weight:bold;
+}
+button:hover{background:#0864c1}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1;min-width:120px}
+.stat{
+ background:#0a1528;
+ padding:15px;
+ border-radius:10px;
+ flex:1;
+ min-width:130px;
+}
+.stat strong{display:block;font-size:20px;margin-top:8px}
+.green{color:#16d69a}
+.red{color:#ff6575}
+.blue{color:#49aaff}
+#chart{
+ width:100%;
+ height:210px;
+ background:#091426;
+ border-radius:9px;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ color:#8ea5c5;
+ text-align:center;
+ padding:15px;
+}
+#chat{
+ height:180px;
+ overflow:auto;
+ background:#091426;
+ padding:12px;
+ border-radius:9px;
+ margin-bottom:10px;
+}
+.message{padding:8px;margin:5px 0;border-radius:7px;background:#172640}
+footer{text-align:center;padding:25px;color:#8ea5c5;font-size:12px}
+.small{font-size:12px;color:#93a8c5}
+</style>
+</head>
 
-app.get("/api/health", (req, res) => {
-  res.json({
-    success: true,
-    backend: "connected",
-    version: "2.1"
+<body>
+
+<header>
+ <div class="logo">🤖 AI STOCK ANALYST</div>
+ <nav>
+  <a href="#market">Market</a>
+  <a href="#analyst">AI Analyst</a>
+  <a href="#paper">Paper Trading</a>
+  <a href="#plans">Plans</a>
+ </nav>
+</header>
+
+<main class="container">
+
+<section class="card">
+ <h2>SMART MARKET INTELLIGENCE • 2027</h2>
+ <p class="muted">Your stock market research and paper trading assistant.</p>
+ <div class="row">
+  <div class="stat">
+   <span class="muted">Market</span>
+   <strong class="blue">NSE / BSE</strong>
+  </div>
+  <div class="stat">
+   <span class="muted">Trading Mode</span>
+   <strong class="green">Paper Trading</strong>
+  </div>
+  <div class="stat">
+   <span class="muted">Real Orders</span>
+   <strong class="red">Disabled</strong>
+  </div>
+ </div>
+</section>
+
+<section class="card" id="market">
+ <h2>📊 Market Dashboard</h2>
+ <div class="row">
+  <div class="stat">
+   <span class="muted">NIFTY 50</span>
+   <strong id="nifty">Not Connected</strong>
+  </div>
+  <div class="stat">
+   <span class="muted">SENSEX</span>
+   <strong id="sensex">Not Connected</strong>
+  </div>
+ </div>
+ <p class="small">Live market feed is not connected yet. No live prices are displayed.</p>
+</section>
+
+<section class="card">
+ <h2>🔍 Search Stock</h2>
+ <input id="symbol" placeholder="Enter symbol e.g. RELIANCE, TCS, INFY">
+ <button onclick="searchStock()">Analyze Stock</button>
+ <div id="stockResult" class="muted" style="margin-top:15px">
+  Enter a stock symbol to begin.
+ </div>
+</section>
+
+<section class="card">
+ <h2>📈 Stock Chart</h2>
+ <div id="chart">
+  Chart data is not connected yet.<br>
+  Connect a verified market data provider to show real charts.
+ </div>
+</section>
+
+<section class="card" id="analyst">
+ <h2>🧠 AI Market Analyst</h2>
+ <p class="muted">Ask questions about stock market concepts and research.</p>
+ <div id="chat">
+  <div class="message">AI: Namaste! Main tumhara Stock Market Research Assistant hoon. Stock ka naam ya apna sawal likho.</div>
+ </div>
+ <input id="question" placeholder="Ask about stocks, risk, indicators...">
+ <button onclick="askAI()">Send Message</button>
+ <p class="small">Demo assistant: actual AI model is not connected yet.</p>
+</section>
+
+<section class="card">
+ <h2>📉 Technical Indicators</h2>
+ <div class="row">
+  <div class="stat">
+   <span class="muted">RSI</span>
+   <strong>Not Available</strong>
+  </div>
+  <div class="stat">
+   <span class="muted">MACD</span>
+   <strong>Not Available</strong>
+  </div>
+  <div class="stat">
+   <span class="muted">Moving Average</span>
+   <strong>Not Available</strong>
+  </div>
+ </div>
+</section>
+
+<section class="card">
+ <h2>🎯 Trading Signal</h2>
+ <div id="signal" class="muted">
+  No verified market data available. No Buy/Sell signal generated.
+ </div>
+</section>
+
+<section class="card" id="paper">
+ <h2>💰 Paper Trading</h2>
+ <p class="muted">Virtual trading only. No real money is used.</p>
+ <div class="stat">
+  <span class="muted">Virtual Balance</span>
+  <strong class="green" id="balance">₹1,00,000</strong>
+ </div>
+ <input id="tradeSymbol" placeholder="Stock Symbol e.g. TCS">
+ <div class="row">
+  <input id="quantity" type="number" min="1" placeholder="Quantity">
+  <input id="price" type="number" min="0.01" step="0.01" placeholder="Demo Price ₹">
+ </div>
+ <div class="row">
+  <button onclick="paperTrade('BUY')">Paper Buy</button>
+  <button onclick="paperTrade('SELL')">Paper Sell</button>
+ </div>
+ <div id="tradeResult" class="muted" style="margin-top:12px"></div>
+ <p class="small">Demo prices are entered manually. This does not place real orders.</p>
+</section>
+
+<section class="card">
+ <h2>🛡️ Risk Management</h2>
+ <p>Before any real trade, understand these concepts:</p>
+ <ul class="muted">
+  <li>Stop Loss</li>
+  <li>Position Sizing</li>
+  <li>Risk / Reward Ratio</li>
+  <li>Market Volatility</li>
+ </ul>
+</section>
+
+<section class="card" id="plans">
+ <h2>⭐ Subscription Plans</h2>
+ <div class="row">
+  <div class="stat">
+   <h3>Basic</h3>
+   <strong>Free</strong>
+   <p class="muted">Demo dashboard and paper trading.</p>
+  </div>
+  <div class="stat">
+   <h3>Pro</h3>
+   <strong>₹299 first month</strong>
+   <p class="muted">Then ₹499/month. Payment activation is not connected.</p>
+  </div>
+  <div class="stat">
+   <h3>Premium</h3>
+   <strong>₹1,499/month</strong>
+   <p class="muted">Premium plan preview. Not activated.</p>
+  </div>
+ </div>
+</section>
+
+</main>
+
+<footer>
+ AI Stock Trading Analyst 2027<br>
+ Educational and research tool. Not SEBI-registered investment advice.<br>
+ Real trading and payment systems are not connected.
+</footer>
+
+<script>
+let balance = 100000;
+
+async function searchStock(){
+ const symbol = document.getElementById("symbol").value.trim().toUpperCase();
+ const result = document.getElementById("stockResult");
+
+ if(!symbol){
+  result.textContent = "Please enter a stock symbol.";
+  return;
+ }
+
+ result.textContent = "Checking backend...";
+
+ try{
+  const response = await fetch("/api/analyze",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({symbol})
   });
-});
 
-app.get("/api/market", (req, res) => {
-  res.json({
-    success: true,
-    exchanges: ["NSE", "BSE"],
-    message: "Market data integration pending"
-  });
-});
+  const data = await response.json();
 
-app.post("/api/analyze", (req, res) => {
-  const { symbol } = req.body;
+  result.innerHTML =
+   "<b>Symbol:</b> "+escapeHTML(data.symbol || symbol)+
+   "<br><b>Result:</b> "+escapeHTML(data.analysis || data.message || "No analysis available.")+
+   "<br><b>Mode:</b> Paper Trading only.";
+ }catch(error){
+  result.textContent = "Backend connection failed. Please try again.";
+ }
+}
 
-  if (!symbol || typeof symbol !== "string") {
-    return res.status(400).json({
-      success: false,
-      message: "Please provide a valid stock symbol"
-    });
+function askAI(){
+ const input = document.getElementById("question");
+ const chat = document.getElementById("chat");
+ const question = input.value.trim();
+
+ if(!question) return;
+
+ const user = document.createElement("div");
+ user.className = "message";
+ user.textContent = "You: " + question;
+ chat.appendChild(user);
+
+ const reply = document.createElement("div");
+ reply.className = "message";
+ reply.textContent =
+ "AI Demo: Is sawal ka actual AI analysis dene ke liye AI API connect karni hogi. Filhaal main tumhe market ke concepts samajhne mein madad kar sakta hoon.";
+ chat.appendChild(reply);
+
+ input.value = "";
+ chat.scrollTop = chat.scrollHeight;
+}
+
+function paperTrade(type){
+ const symbol = document.getElementById("tradeSymbol").value.trim().toUpperCase();
+ const quantity = Number(document.getElementById("quantity").value);
+ const price = Number(document.getElementById("price").value);
+ const output = document.getElementById("tradeResult");
+
+ if(!symbol || !Number.isInteger(quantity) || quantity<=0 || !Number.isFinite(price) || price<=0){
+  output.textContent = "Enter a valid symbol, quantity and demo price.";
+  return;
+ }
+
+ const amount = quantity * price;
+
+ if(type==="BUY"){
+  if(amount>balance){
+   output.textContent = "Insufficient virtual balance.";
+   return;
   }
+  balance -= amount;
+ }else{
+  balance += amount;
+ }
 
-  res.json({
-    success: true,
-    symbol: symbol.trim().toUpperCase(),
-    analysis: "Market data integration pending.",
-    trading_mode: "Paper Trading",
-    real_orders_enabled: false
-  });
-});
+ document.getElementById("balance").textContent =
+ "₹"+balance.toLocaleString("en-IN");
 
-const PORT = process.env.PORT || 3000;
+ output.textContent =
+ type+" PAPER ORDER: "+quantity+" shares of "+symbol+
+ " at ₹"+price.toFixed(2)+". Virtual balance updated.";
+}
 
-app.listen(PORT, () => {
-  console.log("AI Stock Analyst running on port " + PORT);
-});
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+ });
+}
+</script>
+
+</body>
+</html>
+
