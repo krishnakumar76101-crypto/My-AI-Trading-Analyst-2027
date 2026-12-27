@@ -1,183 +1,396 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AI Stock Trading Analyst 2027</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#080d18;color:#eef4ff;font-family:Arial,sans-serif}
-header{padding:18px;background:#101a2c;border-bottom:1px solid #263751}
-.logo{font-size:22px;font-weight:bold;color:#42d9ff}
-.sub{color:#91a4bf;font-size:12px;margin-top:5px}
-main{padding:15px;max-width:1000px;margin:auto}
-.card{background:#111d30;border:1px solid #253650;border-radius:14px;padding:16px;margin-bottom:14px}
-h2{font-size:17px;margin:0 0 12px}
-.muted{color:#94a8c5;font-size:13px}
-input,select,button{padding:12px;border-radius:9px;border:1px solid #344964;background:#0a1424;color:white;font-size:14px}
-input{width:100%;margin:7px 0}
-button{background:#087eaa;border:0;font-weight:bold;cursor:pointer}
+body{
+ margin:0;
+ background:#080d18;
+ color:#eef4ff;
+ font-family:Arial,sans-serif
+}
+header{
+ padding:20px;
+ background:#101a2c;
+ border-bottom:1px solid #263751
+}
+.logo{
+ font-size:23px;
+ font-weight:bold;
+ color:#42d9ff
+}
+.sub{
+ color:#91a4bf;
+ font-size:12px;
+ margin-top:6px
+}
+main{
+ padding:15px;
+ max-width:1000px;
+ margin:auto
+}
+.card{
+ background:#111d30;
+ border:1px solid #253650;
+ border-radius:14px;
+ padding:16px;
+ margin-bottom:15px
+}
+h2{
+ font-size:17px;
+ margin:0 0 13px
+}
+.muted{
+ color:#94a8c5;
+ font-size:13px;
+ line-height:1.6
+}
+input,select,button{
+ padding:12px;
+ border-radius:9px;
+ border:1px solid #344964;
+ background:#0a1424;
+ color:white;
+ font-size:14px
+}
+input{
+ width:100%;
+ margin:7px 0
+}
+button{
+ background:#087eaa;
+ border:0;
+ font-weight:bold;
+ cursor:pointer
+}
 button:active{opacity:.8}
-.row{display:flex;gap:9px;flex-wrap:wrap}
-.row>*{flex:1;min-width:100px}
-.price{font-size:27px;font-weight:bold;color:#42d9ff}
-.green{color:#39df9a}.red{color:#ff727e}
-.stat{font-size:19px;font-weight:bold;margin-top:8px}
-canvas{width:100%;height:190px;background:#0a1424;border-radius:9px}
-.chat{height:180px;overflow:auto;background:#0a1424;padding:12px;border-radius:9px;font-size:14px}
-.message{padding:8px;margin:6px 0;background:#172941;border-radius:8px}
-footer{text-align:center;color:#73849c;padding:20px;font-size:12px}
+.row{
+ display:flex;
+ gap:10px;
+ flex-wrap:wrap
+}
+.row>*{
+ flex:1;
+ min-width:100px
+}
+.price{
+ font-size:25px;
+ font-weight:bold;
+ color:#42d9ff
+}
+.green{color:#39df9a}
+.red{color:#ff727e}
+.stat{
+ font-size:19px;
+ font-weight:bold;
+ margin-top:8px
+}
+canvas{
+ width:100%;
+ height:190px;
+ background:#0a1424;
+ border-radius:9px
+}
+.chat{
+ height:190px;
+ overflow:auto;
+ background:#0a1424;
+ padding:12px;
+ border-radius:9px;
+ font-size:14px
+}
+.message{
+ padding:9px;
+ margin:7px 0;
+ background:#172941;
+ border-radius:8px
+}
+.plan{
+ border:1px solid #344964;
+ padding:13px;
+ border-radius:10px;
+ margin-bottom:10px
+}
+footer{
+ text-align:center;
+ color:#73849c;
+ padding:20px;
+ font-size:12px
+}
 </style>
 </head>
+
 <body>
+
 <header>
-<div class="logo">◈ AI STOCK ANALYST</div>
-<div class="sub">SMART MARKET INTELLIGENCE • 2027</div>
+ <div class="logo">◈ AI STOCK ANALYST</div>
+ <div class="sub">SMART MARKET INTELLIGENCE • 2027</div>
 </header>
+
 <main>
 
 <div class="card">
-<h2>📊 Market Dashboard</h2>
-<div class="row">
-<div><div class="muted">Market</div><div class="stat">NSE / BSE</div></div>
-<div><div class="muted">Mode</div><div class="stat green">Paper Trading</div></div>
-<div><div class="muted">AI Status</div><div class="stat">Demo Mode</div></div>
-</div>
-</div>
-
-<div class="card">
-<h2>🔎 Search Stock</h2>
-<input id="stock" placeholder="Enter stock symbol e.g. RELIANCE, TCS, INFY">
-<div class="row">
-<select id="exchange"><option>NSE</option><option>BSE</option></select>
-<button onclick="searchStock()">Analyze Stock</button>
-</div>
-<p class="muted" id="stockResult">Search a stock to view its analysis panel.</p>
-</div>
-
-<div class="card">
-<h2>📈 Stock Chart</h2>
-<canvas id="chart" width="700" height="190"></canvas>
-<p class="muted">Demo chart only. Connect a verified market data API for live prices.</p>
+ <h2>📊 Market Dashboard</h2>
+ <div class="row">
+  <div>
+   <div class="muted">Market</div>
+   <div class="stat">NSE / BSE</div>
+  </div>
+  <div>
+   <div class="muted">Mode</div>
+   <div class="stat green">Paper Trading</div>
+  </div>
+  <div>
+   <div class="muted">AI Status</div>
+   <div class="stat">Demo Mode</div>
+  </div>
+ </div>
+ <p class="muted">Live market connection is not active yet.</p>
 </div>
 
 <div class="card">
-<h2>🤖 AI Market Analyst</h2>
-<div class="chat" id="chat">
-<div class="message">AI: Hello! Ask me about stocks, indicators, risk management or trading basics.</div>
-</div>
-<input id="question" placeholder="Ask AI about a stock...">
-<button onclick="askAI()">Send Message</button>
-<p class="muted">Demo assistant: real AI responses require a secure AI backend.</p>
-</div>
-
-<div class="card">
-<h2>🧠 Technical Indicators</h2>
-<div class="row">
-<div><div class="muted">RSI</div><div class="stat">--</div></div>
-<div><div class="muted">EMA</div><div class="stat">--</div></div>
-<div><div class="muted">MACD</div><div class="stat">--</div></div>
-</div>
-<p class="muted">Indicators will calculate after connecting historical market data.</p>
+ <h2>🔎 Search Stock</h2>
+ <input id="stock" placeholder="Enter symbol: RELIANCE, TCS, INFY">
+ <div class="row">
+  <select id="exchange">
+   <option>NSE</option>
+   <option>BSE</option>
+  </select>
+  <button onclick="searchStock()">Analyze Stock</button>
+ </div>
+ <p class="muted" id="stockResult">Search a stock to open its analysis panel.</p>
 </div>
 
 <div class="card">
-<h2>🎯 AI Trading Signal</h2>
-<div class="stat" id="signal">WAITING FOR DATA</div>
-<p class="muted">Buy/Sell/Hold suggestions will require verified data and tested analysis logic.</p>
+ <h2>📈 Stock Chart</h2>
+ <canvas id="chart" width="700" height="190"></canvas>
+ <p class="muted">Illustrative demo chart. Not live market data.</p>
 </div>
 
 <div class="card">
-<h2>💰 Paper Trading</h2>
-<div class="row">
-<div><div class="muted">Virtual Balance</div><div class="price" id="balance">₹1,00,000</div></div>
-<div><div class="muted">Virtual P/L</div><div class="stat green" id="profit">₹0</div></div>
-</div>
-<input id="tradeAmount" type="number" placeholder="Enter virtual trade amount">
-<div class="row">
-<button onclick="paperTrade('BUY')">Paper Buy</button>
-<button onclick="paperTrade('SELL')">Paper Sell</button>
-</div>
-<p class="muted" id="tradeMessage">Practice only. No real money is used.</p>
+ <h2>🤖 AI Market Analyst</h2>
+ <div class="chat" id="chat">
+  <div class="message">AI: Welcome! Ask me about stocks, trading or risk management.</div>
+ </div>
+ <input id="question" placeholder="Ask your question...">
+ <button onclick="askAI()">Send Message</button>
+ <p class="muted">Demo replies only. Real AI connection will be added later.</p>
 </div>
 
 <div class="card">
-<h2>🛡️ Risk Management</h2>
-<div class="row">
-<div><div class="muted">Stop Loss</div><div class="stat">Required</div></div>
-<div><div class="muted">Target</div><div class="stat">Required</div></div>
-<div><div class="muted">Risk</div><div class="stat">Manage</div></div>
-</div>
-<p class="muted">Always calculate risk before entering any trade.</p>
+ <h2>🧠 Technical Indicators</h2>
+ <div class="row">
+  <div>
+   <div class="muted">RSI</div>
+   <div class="stat" id="rsi">--</div>
+  </div>
+  <div>
+   <div class="muted">EMA</div>
+   <div class="stat" id="ema">--</div>
+  </div>
+  <div>
+   <div class="muted">MACD</div>
+   <div class="stat" id="macd">--</div>
+  </div>
+ </div>
+ <p class="muted">Indicators will be calculated after connecting verified market data.</p>
 </div>
 
 <div class="card">
-<h2>👤 Account & Subscription</h2>
-<p class="muted">Google Login and secure account verification will be connected in the next stage.</p>
-<div class="row">
-<div><b>Free Trial</b><p class="muted">30 minutes (planned)</p></div>
-<div><b>First Payment</b><p class="price">₹299</p></div>
-<div><b>Monthly Renewal</b><p class="price">₹499</p></div>
+ <h2>🎯 AI Trading Signal</h2>
+ <div class="stat" id="signal">WAITING FOR DATA</div>
+ <p class="muted">No real Buy/Sell signal is being generated yet.</p>
 </div>
-<p class="muted">AutoPay only with your explicit consent. Cancellation option will be provided.</p>
+
+<div class="card">
+ <h2>💰 Paper Trading</h2>
+ <div class="row">
+  <div>
+   <div class="muted">Virtual Balance</div>
+   <div class="price" id="balance">₹1,00,000</div>
+  </div>
+  <div>
+   <div class="muted">Virtual P/L</div>
+   <div class="stat green" id="profit">₹0</div>
+  </div>
+ </div>
+ <input id="tradeAmount" type="number" min="1" placeholder="Enter virtual trade amount">
+ <div class="row">
+  <button onclick="paperTrade('BUY')">Paper Buy</button>
+  <button onclick="paperTrade('SELL')">Paper Sell</button>
+ </div>
+ <p class="muted" id="tradeMessage">Practice only. No real money is used.</p>
+</div>
+
+<div class="card">
+ <h2>🛡️ Risk Management</h2>
+ <div class="row">
+  <div>
+   <div class="muted">Stop Loss</div>
+   <div class="stat">Required</div>
+  </div>
+  <div>
+   <div class="muted">Target</div>
+   <div class="stat">Required</div>
+  </div>
+  <div>
+   <div class="muted">Risk</div>
+   <div class="stat">Manage</div>
+  </div>
+ </div>
+ <p class="muted">Always calculate risk before entering a trade.</p>
+</div>
+
+<div class="card">
+ <h2>👤 Account & Subscription</h2>
+ <p class="muted">Choose a planned subscription. Payments are not active yet.</p>
+
+ <div class="plan">
+  <b>🆓 Free Trial</b>
+  <div class="price">1 Hour</div>
+  <p class="muted">Advanced AI demo access — planned feature.</p>
+ </div>
+
+ <div class="plan">
+  <b>⭐ Advanced AI</b>
+  <div class="price">₹299</div>
+  <p class="muted">First month introductory price.</p>
+  <p class="muted">After first month: ₹499/month.</p>
+  <p class="muted">Advanced analysis features — planned.</p>
+ </div>
+
+ <div class="plan">
+  <b>👑 Premium AI</b>
+  <div class="price">₹1,499/month</div>
+  <p class="muted">Premium AI features — planned.</p>
+ </div>
+
+ <p class="muted">
+  Login, trial activation and payments will work only after secure backend
+  and payment integration. Recurring payments require your explicit consent.
+  Cancellation option will be provided.
+ </p>
 </div>
 
 </main>
-<footer>AI STOCK TRADING ANALYST 2027 • Educational demo • Trading involves risk.</footer>
+
+<footer>
+ AI STOCK TRADING ANALYST 2027
+ <br>
+ Educational demo • Trading involves risk.
+</footer>
 
 <script>
 let balance=100000;
 let profit=0;
+let virtualHoldings=0;
 
 function searchStock(){
  const s=document.getElementById('stock').value.trim().toUpperCase();
  const ex=document.getElementById('exchange').value;
- if(!s){alert('Enter a stock symbol');return;}
+
+ if(!s){
+  alert('Enter a stock symbol');
+  return;
+ }
+
  document.getElementById('stockResult').innerHTML=
- '<b>'+s+'</b> ('+ex+')<br>Analysis panel ready. Live market data is not connected yet.';
+ '<b>'+escapeHTML(s)+'</b> ('+ex+')<br>Analysis panel ready. Live market data is not connected yet.';
+
  document.getElementById('signal').innerText='WAITING FOR LIVE DATA';
 }
 
 function askAI(){
  const q=document.getElementById('question').value.trim();
  if(!q)return;
+
  const chat=document.getElementById('chat');
- chat.innerHTML+='<div class="message"><b>You:</b> '+escapeHTML(q)+'</div>';
- chat.innerHTML+='<div class="message">AI: This is demo mode. A secure AI connection is needed for real stock analysis. Never trade based only on an unverified signal.</div>';
+
+ chat.innerHTML+=
+ '<div class="message"><b>You:</b> '+escapeHTML(q)+'</div>';
+
+ chat.innerHTML+=
+ '<div class="message">AI: This website is currently in demo mode. Real AI analysis will be connected through a secure backend. Never trade based only on an unverified signal.</div>';
+
  document.getElementById('question').value='';
  chat.scrollTop=chat.scrollHeight;
 }
 
 function escapeHTML(s){
- return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ return s.replace(/[&<>"']/g,c=>({
+  '&':'&amp;',
+  '<':'&lt;',
+  '>':'&gt;',
+  '"':'&quot;',
+  "'":'&#39;'
+ }[c]));
 }
 
 function paperTrade(type){
  const amount=Number(document.getElementById('tradeAmount').value);
- if(!amount||amount<=0){alert('Enter a valid amount');return;}
- if(type==='BUY'){
-  if(amount>balance){alert('Insufficient virtual balance');return;}
-  balance-=amount;
- }else{
-  balance+=amount;
-  profit+=amount;
+
+ if(!Number.isFinite(amount)||amount<=0){
+  alert('Enter a valid amount');
+  return;
  }
- document.getElementById('balance').innerText='₹'+balance.toLocaleString('en-IN');
- document.getElementById('profit').innerText='₹'+profit.toLocaleString('en-IN');
- document.getElementById('tradeMessage').innerText=type+' recorded in demo only.';
+
+ if(type==='BUY'){
+  if(amount>balance){
+   alert('Insufficient virtual balance');
+   return;
+  }
+  balance-=amount;
+  virtualHoldings+=amount;
+ }else{
+  if(amount>virtualHoldings){
+   alert('You do not have enough virtual holdings to sell.');
+   return;
+  }
+  balance+=amount;
+  virtualHoldings-=amount;
+ }
+
+ document.getElementById('balance').innerText=
+ '₹'+balance.toLocaleString('en-IN');
+
+ document.getElementById('profit').innerText=
+ '₹'+profit.toLocaleString('en-IN');
+
+ document.getElementById('tradeMessage').innerText=
+ type+' recorded in demo only. Virtual holdings: ₹'+
+ virtualHoldings.toLocaleString('en-IN');
 }
 
 const canvas=document.getElementById('chart');
 const ctx=canvas.getContext('2d');
+
 ctx.strokeStyle='#263b56';
+
 for(let y=25;y<190;y+=40){
- ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(700,y);ctx.stroke();
+ ctx.beginPath();
+ ctx.moveTo(0,y);
+ ctx.lineTo(700,y);
+ ctx.stroke();
 }
-ctx.strokeStyle='#42d9ff';ctx.lineWidth=2;ctx.beginPath();
+
+ctx.strokeStyle='#42d9ff';
+ctx.lineWidth=2;
+ctx.beginPath();
+
 let points=[130,115,125,95,110,80,90,65,85,55,70,45,60,35,50];
-points.forEach((v,i)=>{let x=i*48;if(i===0)ctx.moveTo(x,v);else ctx.lineTo(x,v);});
+
+points.forEach((v,i)=>{
+ let x=i*48;
+ if(i===0)ctx.moveTo(x,v);
+ else ctx.lineTo(x,v);
+});
+
 ctx.stroke();
 </script>
+
 </body>
 </html>
