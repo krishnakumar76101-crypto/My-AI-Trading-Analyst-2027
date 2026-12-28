@@ -14,9 +14,7 @@ app.use(express.json({ limit: "30kb" }));
 const apiKey = process.env.GEMINI_API_KEY;
 const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 
-const ai = apiKey
-  ? new GoogleGenAI({ apiKey })
-  : null;
+const ai = apiKey ? new GoogleGenAI({ apiKey }) : null;
 
 // HOME PAGE
 app.get("/", (req, res) => {
@@ -82,24 +80,23 @@ app.post("/api/analyze", async (req, res) => {
     const prompt = `
 You are AI Stock Analyst 2027.
 
-Analyze this user-provided Indian stock market information:
+Analyze the following user-provided Indian stock market data:
 
 ${JSON.stringify(stockData)}
 
-Rules:
-1. Explain in simple Hindi/Hinglish.
+RULES:
+1. Respond in simple Hindi/Hinglish.
 2. Never invent live prices or news.
-3. Clearly mention missing data.
+3. Explain missing information.
 4. Explain bullish and bearish factors.
 5. Explain RSI, EMA and MACD when available.
 6. Never guarantee profits.
-7. Do not place real trades.
-8. If data is insufficient, use REVIEW.
+7. Never place real trades.
+8. If information is insufficient, use REVIEW.
 9. Entry, target and stop loss are educational estimates only.
-10. Do not invent entry, target or stop loss.
+10. Do not invent numerical price levels.
 
-Return JSON only:
-
+Return ONLY valid JSON:
 {
  "signal": "BUY / SELL / HOLD / REVIEW",
  "entry": null,
@@ -121,10 +118,10 @@ Return JSON only:
 
     const result = JSON.parse(response.text || "{}");
 
-    const signals = ["BUY", "SELL", "HOLD", "REVIEW"];
+    const allowedSignals = ["BUY", "SELL", "HOLD", "REVIEW"];
 
     res.json({
-      signal: signals.includes(result.signal)
+      signal: allowedSignals.includes(result.signal)
         ? result.signal
         : "REVIEW",
       entry: result.entry ?? "--",
@@ -140,7 +137,7 @@ Return JSON only:
     console.error("Analysis error:", error.message);
 
     res.status(500).json({
-      error: "Stock analysis failed. Check Gemini settings."
+      error: "Stock analysis failed. Check server logs and Gemini settings."
     });
   }
 });
@@ -175,17 +172,18 @@ Help users understand:
 - Indian Stock Market
 - NSE and BSE
 - Stock analysis
-- Technical indicators
 - RSI, EMA and MACD
 - Trading psychology
-- Stop loss and risk management
+- Stop loss
+- Risk management
 
-Use simple Hindi/Hinglish.
+Speak in simple Hindi/Hinglish.
 Never guarantee profits.
 Never pretend to have live market data.
 Never claim to execute trades.
 
-User: ${message.trim()}
+User question:
+${message.trim()}
 `,
       config: {
         temperature: 0.5
