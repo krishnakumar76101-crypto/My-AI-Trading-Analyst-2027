@@ -1,20 +1,12 @@
-
 {
-  "name": "ai-stock-trading-analyst",
-  "version": "2.0.0",
-  "description": "AI Stock Trading Analyst 2027",
-  "main": "server.js",
+  "name": "ai-stock-trading-analyst-2027",
+  "version": "1.0.0",
+  "type": "module",
   "scripts": {
     "start": "node server.js"
   },
   "dependencies": {
-    "express": "^4.21.2",
-    "cors": "^2.8.5"
-  },
-  "engines": {
-    "node": ">=20"
+    "@google/genai": "^3.12.0",
+    "express": "^5.1.0"
   }
 }
-
-  
-
