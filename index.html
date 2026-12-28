@@ -1,354 +1,248 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-<meta name="google-site-verification" content="woWNqSljmbYartbKS_2UiGQq0rlAz9i0NIfAuSVb9ts" />
-
 <title>AI Stock Trading Analyst 2027</title>
-<meta name="description" content="AI Stock Trading Analyst for NSE and BSE stocks. Analyze stocks, learn market trends and practice with paper trading.">
+<meta name="description" content="AI powered Indian stock market analyst">
 
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;
- background:#080d18;
- color:#eef4ff;
- font-family:Arial,sans-serif;
-}
-header{
- background:#111b2e;
- padding:18px;
- border-bottom:1px solid #26344c;
- display:flex;
- justify-content:space-between;
- align-items:center;
- flex-wrap:wrap;
- gap:12px;
-}
-.logo{font-size:21px;font-weight:bold;color:#48a9ff}
-nav{display:flex;gap:12px;flex-wrap:wrap}
-nav a{color:#c7d6ed;text-decoration:none;font-size:13px}
-.container{max-width:1100px;margin:auto;padding:18px}
-.card{
- background:#111b2e;
- border:1px solid #253653;
- border-radius:13px;
- padding:18px;
- margin-bottom:17px;
-}
-h2{font-size:19px;margin-top:0}
-.muted{color:#9baec9;font-size:13px}
-input,select,button{
- padding:12px;
- border-radius:8px;
- border:1px solid #344966;
- background:#091426;
- color:white;
- font-size:14px;
-}
-input{width:100%;margin:7px 0}
-button{
- background:#0878e8;
- border:0;
- cursor:pointer;
- font-weight:bold;
-}
-button:hover{background:#0864c1}
-.row{display:flex;gap:10px;flex-wrap:wrap}
-.row>*{flex:1;min-width:120px}
-.stat{
- background:#0a1528;
- padding:15px;
- border-radius:10px;
- flex:1;
- min-width:130px;
-}
-.stat strong{display:block;font-size:20px;margin-top:8px}
-.green{color:#16d69a}
-.red{color:#ff6575}
-.blue{color:#49aaff}
-#chart{
- width:100%;
- height:210px;
- background:#091426;
- border-radius:9px;
- display:flex;
- align-items:center;
- justify-content:center;
- color:#8ea5c5;
- text-align:center;
- padding:15px;
-}
-#chat{
- height:180px;
- overflow:auto;
- background:#091426;
- padding:12px;
- border-radius:9px;
- margin-bottom:10px;
-}
-.message{padding:8px;margin:5px 0;border-radius:7px;background:#172640}
-footer{text-align:center;padding:25px;color:#8ea5c5;font-size:12px}
-.small{font-size:12px;color:#93a8c5}
+body{margin:0;background:#080d18;color:#edf3ff;font-family:Arial,sans-serif}
+header{padding:18px;background:#101a2b;border-bottom:1px solid #263650;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.logo{font-size:21px;font-weight:bold;color:#54d6ff}
+.status{color:#52e6a5;font-size:12px}
+main{max-width:1200px;margin:auto;padding:20px}
+h2{font-size:19px;margin:10px 0 18px}
+.card{background:#111c2e;border:1px solid #263650;border-radius:14px;padding:17px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+label{display:block;color:#9eafc9;font-size:13px;margin-bottom:7px}
+input,select,textarea{width:100%;padding:13px;background:#081321;border:1px solid #30435e;color:white;border-radius:9px;font-size:15px;outline:none}
+button{padding:12px 17px;border:0;border-radius:9px;background:#13b9e9;color:#04111b;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5}
+.secondary{background:#263650;color:white}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.metric{background:#0b1627;padding:14px;border-radius:10px}
+.metric small{color:#91a3bd}
+.metric strong{display:block;font-size:21px;margin-top:8px}
+#result,#chatMessages{white-space:pre-wrap;line-height:1.7;overflow-wrap:anywhere}
+#result{min-height:90px}
+.chatbox{height:280px;overflow:auto;background:#081321;padding:12px;border-radius:10px;margin-bottom:12px}
+.msg{padding:10px;margin:7px 0;border-radius:9px;background:#172840}
+.user{border-left:3px solid #13b9e9}
+.ai{border-left:3px solid #4de5a0}
+footer{text-align:center;color:#71839e;padding:25px;font-size:12px}
 </style>
 </head>
 
 <body>
 
 <header>
- <div class="logo">🤖 AI STOCK ANALYST</div>
- <nav>
-  <a href="#market">Market</a>
-  <a href="#analyst">AI Analyst</a>
-  <a href="#paper">Paper Trading</a>
-  <a href="#plans">Plans</a>
- </nav>
+<div class="logo">⚡ AI STOCK ANALYST</div>
+<div class="status">● AI DASHBOARD</div>
 </header>
 
-<main class="container">
+<main>
 
-<section class="card">
- <h2>SMART MARKET INTELLIGENCE • 2027</h2>
- <p class="muted">Your stock market research and paper trading assistant.</p>
- <div class="row">
-  <div class="stat">
-   <span class="muted">Market</span>
-   <strong class="blue">NSE / BSE</strong>
-  </div>
-  <div class="stat">
-   <span class="muted">Trading Mode</span>
-   <strong class="green">Paper Trading</strong>
-  </div>
-  <div class="stat">
-   <span class="muted">Real Orders</span>
-   <strong class="red">Disabled</strong>
-  </div>
- </div>
-</section>
+<div class="card">
+<h2>📊 Market Intelligence 2027</h2>
+<p style="color:#9eafc9">AI Powered Indian Stock Market Analysis</p>
 
-<section class="card" id="market">
- <h2>📊 Market Dashboard</h2>
- <div class="row">
-  <div class="stat">
-   <span class="muted">NIFTY 50</span>
-   <strong id="nifty">Not Connected</strong>
-  </div>
-  <div class="stat">
-   <span class="muted">SENSEX</span>
-   <strong id="sensex">Not Connected</strong>
-  </div>
- </div>
- <p class="small">Live market feed is not connected yet. No live prices are displayed.</p>
-</section>
+<div class="grid">
+<div>
+<label>Market</label>
+<select id="market">
+<option>NSE</option>
+<option>BSE</option>
+</select>
+</div>
 
-<section class="card">
- <h2>🔍 Search Stock</h2>
- <input id="symbol" placeholder="Enter symbol e.g. RELIANCE, TCS, INFY">
- <button onclick="searchStock()">Analyze Stock</button>
- <div id="stockResult" class="muted" style="margin-top:15px">
-  Enter a stock symbol to begin.
- </div>
-</section>
+<div>
+<label>Stock Symbol</label>
+<input id="symbol" placeholder="RELIANCE, TCS, INFY">
+</div>
 
-<section class="card">
- <h2>📈 Stock Chart</h2>
- <div id="chart">
-  Chart data is not connected yet.<br>
-  Connect a verified market data provider to show real charts.
- </div>
-</section>
+<div>
+<label>Current Price (₹)</label>
+<input id="price" type="number" placeholder="Enter verified price">
+</div>
 
-<section class="card" id="analyst">
- <h2>🧠 AI Market Analyst</h2>
- <p class="muted">Ask questions about stock market concepts and research.</p>
- <div id="chat">
-  <div class="message">AI: Namaste! Main tumhara Stock Market Research Assistant hoon. Stock ka naam ya apna sawal likho.</div>
- </div>
- <input id="question" placeholder="Ask about stocks, risk, indicators...">
- <button onclick="askAI()">Send Message</button>
- <p class="small">Demo assistant: actual AI model is not connected yet.</p>
-</section>
+<div>
+<label>Trading Mode</label>
+<select id="mode">
+<option>Paper Trading</option>
+<option>Analysis Only</option>
+</select>
+</div>
+</div>
 
-<section class="card">
- <h2>📉 Technical Indicators</h2>
- <div class="row">
-  <div class="stat">
-   <span class="muted">RSI</span>
-   <strong>Not Available</strong>
-  </div>
-  <div class="stat">
-   <span class="muted">MACD</span>
-   <strong>Not Available</strong>
-  </div>
-  <div class="stat">
-   <span class="muted">Moving Average</span>
-   <strong>Not Available</strong>
-  </div>
- </div>
-</section>
+<br>
+<button id="analyzeBtn" onclick="analyze()">🧠 Analyze Stock</button>
+</div>
 
-<section class="card">
- <h2>🎯 Trading Signal</h2>
- <div id="signal" class="muted">
-  No verified market data available. No Buy/Sell signal generated.
- </div>
-</section>
+<div class="card">
+<h2>📈 Technical Indicators</h2>
 
-<section class="card" id="paper">
- <h2>💰 Paper Trading</h2>
- <p class="muted">Virtual trading only. No real money is used.</p>
- <div class="stat">
-  <span class="muted">Virtual Balance</span>
-  <strong class="green" id="balance">₹1,00,000</strong>
- </div>
- <input id="tradeSymbol" placeholder="Stock Symbol e.g. TCS">
- <div class="row">
-  <input id="quantity" type="number" min="1" placeholder="Quantity">
-  <input id="price" type="number" min="0.01" step="0.01" placeholder="Demo Price ₹">
- </div>
- <div class="row">
-  <button onclick="paperTrade('BUY')">Paper Buy</button>
-  <button onclick="paperTrade('SELL')">Paper Sell</button>
- </div>
- <div id="tradeResult" class="muted" style="margin-top:12px"></div>
- <p class="small">Demo prices are entered manually. This does not place real orders.</p>
-</section>
+<div class="grid">
+<div><label>RSI (14)</label><input id="rsi" type="number" placeholder="Example: 55"></div>
+<div><label>EMA 9</label><input id="ema9" type="number" placeholder="Optional"></div>
+<div><label>EMA 20</label><input id="ema20" type="number" placeholder="Optional"></div>
+<div><label>EMA 50</label><input id="ema50" type="number" placeholder="Optional"></div>
+<div><label>EMA 200</label><input id="ema200" type="number" placeholder="Optional"></div>
+<div><label>MACD</label><input id="macd" placeholder="Bullish / Bearish"></div>
+</div>
 
-<section class="card">
- <h2>🛡️ Risk Management</h2>
- <p>Before any real trade, understand these concepts:</p>
- <ul class="muted">
-  <li>Stop Loss</li>
-  <li>Position Sizing</li>
-  <li>Risk / Reward Ratio</li>
-  <li>Market Volatility</li>
- </ul>
-</section>
+<br>
+<label>Additional Market Information</label>
+<textarea id="extra" rows="3" placeholder="Enter market news, support, resistance..."></textarea>
+</div>
 
-<section class="card" id="plans">
- <h2>⭐ Subscription Plans</h2>
- <div class="row">
-  <div class="stat">
-   <h3>Basic</h3>
-   <strong>Free</strong>
-   <p class="muted">Demo dashboard and paper trading.</p>
-  </div>
-  <div class="stat">
-   <h3>Pro</h3>
-   <strong>₹299 first month</strong>
-   <p class="muted">Then ₹499/month. Payment activation is not connected.</p>
-  </div>
-  <div class="stat">
-   <h3>Premium</h3>
-   <strong>₹1,499/month</strong>
-   <p class="muted">Premium plan preview. Not activated.</p>
-  </div>
- </div>
-</section>
+<div class="card">
+<h2>🎯 AI Analysis Result</h2>
+
+<div class="metrics">
+<div class="metric"><small>AI Signal</small><strong id="signal">--</strong></div>
+<div class="metric"><small>Entry</small><strong id="entry">--</strong></div>
+<div class="metric"><small>Target</small><strong id="target">--</strong></div>
+<div class="metric"><small>Stop Loss</small><strong id="stop">--</strong></div>
+</div>
+
+<br>
+<div id="result">Your stock analysis will appear here.</div>
+<button class="secondary" onclick="speakResult()">🔊 Read Analysis</button>
+</div>
+
+<div class="card">
+<h2>🤖 Talk With Your AI Analyst</h2>
+
+<div class="chatbox" id="chatMessages">
+<div class="msg ai">Hello! I am your AI Stock Analyst. Ask me anything about stocks and trading.</div>
+</div>
+
+<div class="grid">
+<div><input id="chatInput" placeholder="Ask your AI analyst..."></div>
+<div style="display:flex;gap:8px">
+<button onclick="sendChat()">Send ➤</button>
+<button class="secondary" onclick="startVoice()">🎤</button>
+</div>
+</div>
+</div>
+
+<div class="card">
+<h2>⚠️ Risk Disclaimer</h2>
+<p style="color:#a9b8ce;line-height:1.7">
+This platform provides AI-generated educational analysis, not guaranteed trading signals. Market prices and indicators must be verified. No real orders are placed. Stock market investments involve risk.
+</p>
+</div>
 
 </main>
 
 <footer>
- AI Stock Trading Analyst 2027<br>
- Educational and research tool. Not SEBI-registered investment advice.<br>
- Real trading and payment systems are not connected.
+AI Stock Trading Analyst 2027 • Powered by Gemini AI
 </footer>
 
 <script>
-let balance = 100000;
+const $ = id => document.getElementById(id);
 
-async function searchStock(){
- const symbol = document.getElementById("symbol").value.trim().toUpperCase();
- const result = document.getElementById("stockResult");
+async function api(path,data){
+ const response=await fetch(path,{
+  method:"POST",
+  headers:{"Content-Type":"application/json"},
+  body:JSON.stringify(data)
+ });
+ const result=await response.json();
+ if(!response.ok) throw new Error(result.error||"Request failed");
+ return result;
+}
 
- if(!symbol){
-  result.textContent = "Please enter a stock symbol.";
-  return;
- }
+async function analyze(){
+ const symbol=$("symbol").value.trim().toUpperCase();
+ if(!symbol){alert("Enter a stock symbol first.");return;}
 
- result.textContent = "Checking backend...";
+ const btn=$("analyzeBtn");
+ btn.disabled=true;
+ btn.textContent="Analyzing...";
+ $("result").textContent="AI is analyzing...";
 
  try{
-  const response = await fetch("/api/analyze",{
-   method:"POST",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({symbol})
+  const data=await api("/api/analyze",{
+   market:$("market").value,
+   symbol,
+   price:$("price").value,
+   mode:$("mode").value,
+   rsi:$("rsi").value,
+   ema9:$("ema9").value,
+   ema20:$("ema20").value,
+   ema50:$("ema50").value,
+   ema200:$("ema200").value,
+   macd:$("macd").value,
+   extra:$("extra").value
   });
 
-  const data = await response.json();
+  $("result").textContent=data.analysis;
+  $("signal").textContent=data.signal||"REVIEW";
+  $("entry").textContent=data.entry??"--";
+  $("target").textContent=data.target??"--";
+  $("stop").textContent=data.stopLoss??"--";
 
-  result.innerHTML =
-   "<b>Symbol:</b> "+escapeHTML(data.symbol || symbol)+
-   "<br><b>Result:</b> "+escapeHTML(data.analysis || data.message || "No analysis available.")+
-   "<br><b>Mode:</b> Paper Trading only.";
- }catch(error){
-  result.textContent = "Backend connection failed. Please try again.";
+ }catch(e){
+  $("result").textContent="Error: "+e.message;
+ }finally{
+  btn.disabled=false;
+  btn.textContent="🧠 Analyze Stock";
  }
 }
 
-function askAI(){
- const input = document.getElementById("question");
- const chat = document.getElementById("chat");
- const question = input.value.trim();
-
- if(!question) return;
-
- const user = document.createElement("div");
- user.className = "message";
- user.textContent = "You: " + question;
- chat.appendChild(user);
-
- const reply = document.createElement("div");
- reply.className = "message";
- reply.textContent =
- "AI Demo: Is sawal ka actual AI analysis dene ke liye AI API connect karni hogi. Filhaal main tumhe market ke concepts samajhne mein madad kar sakta hoon.";
- chat.appendChild(reply);
-
- input.value = "";
- chat.scrollTop = chat.scrollHeight;
+function addMessage(text,type){
+ const div=document.createElement("div");
+ div.className="msg "+type;
+ div.textContent=text;
+ $("chatMessages").appendChild(div);
+ $("chatMessages").scrollTop=$("chatMessages").scrollHeight;
 }
 
-function paperTrade(type){
- const symbol = document.getElementById("tradeSymbol").value.trim().toUpperCase();
- const quantity = Number(document.getElementById("quantity").value);
- const price = Number(document.getElementById("price").value);
- const output = document.getElementById("tradeResult");
+async function sendChat(){
+ const input=$("chatInput");
+ const message=input.value.trim();
+ if(!message)return;
 
- if(!symbol || !Number.isInteger(quantity) || quantity<=0 || !Number.isFinite(price) || price<=0){
-  output.textContent = "Enter a valid symbol, quantity and demo price.";
+ input.value="";
+ addMessage(message,"user");
+
+ try{
+  const data=await api("/api/chat",{message});
+  addMessage(data.reply,"ai");
+ }catch(e){
+  addMessage("Error: "+e.message,"ai");
+ }
+}
+
+$("chatInput").addEventListener("keydown",e=>{
+ if(e.key==="Enter")sendChat();
+});
+
+function speakResult(){
+ const text=$("result").textContent;
+ if(!text)return;
+ speechSynthesis.cancel();
+ speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+}
+
+function startVoice(){
+ const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!Recognition){
+  alert("Voice recognition is not supported in this browser.");
   return;
  }
-
- const amount = quantity * price;
-
- if(type==="BUY"){
-  if(amount>balance){
-   output.textContent = "Insufficient virtual balance.";
-   return;
-  }
-  balance -= amount;
- }else{
-  balance += amount;
- }
-
- document.getElementById("balance").textContent =
- "₹"+balance.toLocaleString("en-IN");
-
- output.textContent =
- type+" PAPER ORDER: "+quantity+" shares of "+symbol+
- " at ₹"+price.toFixed(2)+". Virtual balance updated.";
-}
-
-function escapeHTML(value){
- return String(value).replace(/[&<>"']/g,function(c){
-  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
- });
+ const recognition=new Recognition();
+ recognition.lang="hi-IN";
+ recognition.onresult=e=>{
+  $("chatInput").value=e.results[0][0].transcript;
+  sendChat();
+ };
+ recognition.start();
 }
 </script>
 
 </body>
 </html>
-
