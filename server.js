@@ -1,205 +1,211 @@
-
-const express = require("express");
-const cors = require("cors");
-const path = require("path");
+import express from "express";
+import { GoogleGenAI } from "@google/genai";
+import path from "path";
+import { fileURLToPath } from "url";
 
 const app = express();
+const PORT = process.env.PORT || 10000;
 
-app.use(cors());
-app.use(express.json({ limit: "1mb" }));
-app.use(express.static(__dirname));
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
+app.use(express.json({ limit: "30kb" }));
+
+const apiKey = process.env.GEMINI_API_KEY;
+const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+
+const ai = apiKey
+  ? new GoogleGenAI({ apiKey })
+  : null;
+
+// HOME PAGE
 app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "index.html"));
 });
 
-// Health check
+// HEALTH CHECK
 app.get("/api/health", (req, res) => {
   res.json({
-    success: true,
-    backend: "connected",
-    gemini: process.env.GEMINI_API_KEY ? "configured" : "missing",
-    version: "3.0"
+    status: "online",
+    aiConfigured: Boolean(ai),
+    service: "AI Stock Analyst 2027"
   });
 });
 
-// Market status
-app.get("/api/market", (req, res) => {
-  res.json({
-    success: true,
-    exchanges: ["NSE", "BSE"],
-    live_data_connected: false,
-    message: "Live market data API is not connected yet."
-  });
-});
-
-// Gemini AI function
-async function askGemini(prompt) {
-  const apiKey = process.env.GEMINI_API_KEY;
-
-  if (!apiKey) {
-    throw new Error("Gemini API key is missing on server.");
-  }
-
-  const response = await fetch(
-    "https://generativelanguage.googleapis.com/v1beta/interactions",
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey
-      },
-      body: JSON.stringify({
-        model: "gemini-4-hydrogen",
-        store: false,
-        input: prompt
-      })
-    }
-  );
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    console.error("Gemini API error:", data);
-    throw new Error(
-      data.error?.message || "Gemini API request failed"
-    );
-  }
-
-  let answer = data.output_text || "";
-
-  if (!answer && Array.isArray(data.steps)) {
-    answer = data.steps
-      .flatMap(step => step.content || [])
-      .filter(item => item.type === "text" && item.text)
-      .map(item => item.text)
-      .join("\n");
-  }
-
-  if (!answer) {
-    throw new Error("Gemini returned an empty response.");
-  }
-
-  return answer;
-}
-
-// AI Chat
-app.post("/api/chat", async (req, res) => {
-  try {
-    const { message } = req.body;
-
-    if (!message || typeof message !== "string") {
-      return res.status(400).json({
-        success: false,
-        message: "Please enter a message."
-      });
-    }
-
-    const prompt = `
-You are AI Stock Trading Analyst 2027.
-
-Help users understand Indian stock markets,
-NSE, BSE, NIFTY 50 and BANKNIFTY.
-
-Explain technical analysis, candlesticks,
-support, resistance, risk management,
-stop loss and position sizing.
-
-Never pretend to have live market data.
-If live prices are not supplied, clearly say so.
-
-Provide educational analysis, not guaranteed
-profits or guaranteed trading signals.
-
-Never place real trades.
-
-User question:
-${message.slice(0, 6000)}
-`;
-
-    const answer = await askGemini(prompt);
-
-    res.json({
-      success: true,
-      ai: "Gemini",
-      answer,
-      trading_mode: "Paper Trading",
-      real_orders_enabled: false
-    });
-
-  } catch (error) {
-    console.error("Chat error:", error.message);
-
-    res.status(500).json({
-      success: false,
-      message: error.message
-    });
-  }
-});
-
-// Stock Analysis
+// STOCK ANALYSIS
 app.post("/api/analyze", async (req, res) => {
   try {
-    const { symbol, price } = req.body;
-
-    if (!symbol || typeof symbol !== "string") {
-      return res.status(400).json({
-        success: false,
-        message: "Please provide a valid stock symbol."
+    if (!ai) {
+      return res.status(503).json({
+        error: "Gemini API key is missing."
       });
     }
 
-    const stock = symbol.trim().toUpperCase();
+    const {
+      market,
+      symbol,
+      price,
+      mode,
+      rsi,
+      ema9,
+      ema20,
+      ema50,
+      ema200,
+      macd,
+      extra
+    } = req.body || {};
+
+    if (
+      typeof symbol !== "string" ||
+      !symbol.trim() ||
+      symbol.length > 30
+    ) {
+      return res.status(400).json({
+        error: "Enter a valid stock symbol."
+      });
+    }
+
+    const stockData = {
+      market: String(market || "NSE").slice(0, 10),
+      symbol: symbol.trim().toUpperCase(),
+      price: price || "Not provided",
+      mode: String(mode || "Analysis Only"),
+      RSI: rsi || "Not provided",
+      EMA9: ema9 || "Not provided",
+      EMA20: ema20 || "Not provided",
+      EMA50: ema50 || "Not provided",
+      EMA200: ema200 || "Not provided",
+      MACD: String(macd || "Not provided").slice(0, 100),
+      additionalInformation: String(extra || "").slice(0, 3000)
+    };
 
     const prompt = `
-You are an Indian Stock Market AI Analyst.
+You are AI Stock Analyst 2027.
 
-Analyze this stock: ${stock}
+Analyze this user-provided Indian stock market information:
 
-User supplied market price:
-${price ?? "Not provided"}
+${JSON.stringify(stockData)}
 
-Provide:
-1. Company and stock overview.
-2. Bullish or bearish outlook.
-3. Important support and resistance.
-4. Possible entry conditions.
-5. Possible target levels, if enough data exists.
-6. Stop loss considerations.
-7. Risk and reward explanation.
-8. Final educational view: BUY, SELL or HOLD.
+Rules:
+1. Explain in simple Hindi/Hinglish.
+2. Never invent live prices or news.
+3. Clearly mention missing data.
+4. Explain bullish and bearish factors.
+5. Explain RSI, EMA and MACD when available.
+6. Never guarantee profits.
+7. Do not place real trades.
+8. If data is insufficient, use REVIEW.
+9. Entry, target and stop loss are educational estimates only.
+10. Do not invent entry, target or stop loss.
 
-IMPORTANT:
-- Do not invent live prices or market data.
-- Clearly identify missing information.
-- Do not guarantee profits.
-- Explain that this is educational analysis.
-- Do not place real orders.
+Return JSON only:
+
+{
+ "signal": "BUY / SELL / HOLD / REVIEW",
+ "entry": null,
+ "target": null,
+ "stopLoss": null,
+ "analysis": "Detailed Hindi analysis",
+ "risk": "Risk explanation"
+}
 `;
 
-    const answer = await askGemini(prompt);
+    const response = await ai.models.generateContent({
+      model,
+      contents: prompt,
+      config: {
+        responseMimeType: "application/json",
+        temperature: 0.3
+      }
+    });
+
+    const result = JSON.parse(response.text || "{}");
+
+    const signals = ["BUY", "SELL", "HOLD", "REVIEW"];
 
     res.json({
-      success: true,
-      symbol: stock,
-      ai: "Gemini",
-      analysis: answer,
-      trading_mode: "Paper Trading",
-      real_orders_enabled: false
+      signal: signals.includes(result.signal)
+        ? result.signal
+        : "REVIEW",
+      entry: result.entry ?? "--",
+      target: result.target ?? "--",
+      stopLoss: result.stopLoss ?? "--",
+      analysis:
+        String(result.analysis || "Analysis unavailable") +
+        "\n\nRisk: " +
+        String(result.risk || "Verify all information independently.")
     });
 
   } catch (error) {
     console.error("Analysis error:", error.message);
 
     res.status(500).json({
-      success: false,
-      message: error.message
+      error: "Stock analysis failed. Check Gemini settings."
     });
   }
 });
 
-const PORT = process.env.PORT || 3000;
+// AI CHAT
+app.post("/api/chat", async (req, res) => {
+  try {
+    if (!ai) {
+      return res.status(503).json({
+        error: "Gemini API key is missing."
+      });
+    }
 
+    const message = req.body?.message;
+
+    if (
+      typeof message !== "string" ||
+      !message.trim() ||
+      message.length > 3000
+    ) {
+      return res.status(400).json({
+        error: "Enter a message up to 3000 characters."
+      });
+    }
+
+    const response = await ai.models.generateContent({
+      model,
+      contents: `
+You are AI Stock Analyst 2027.
+
+Help users understand:
+- Indian Stock Market
+- NSE and BSE
+- Stock analysis
+- Technical indicators
+- RSI, EMA and MACD
+- Trading psychology
+- Stop loss and risk management
+
+Use simple Hindi/Hinglish.
+Never guarantee profits.
+Never pretend to have live market data.
+Never claim to execute trades.
+
+User: ${message.trim()}
+`,
+      config: {
+        temperature: 0.5
+      }
+    });
+
+    res.json({
+      reply: response.text || "Please try again."
+    });
+
+  } catch (error) {
+    console.error("Chat error:", error.message);
+
+    res.status(500).json({
+      error: "AI chat failed. Please try again."
+    });
+  }
+});
+
+// START SERVER
 app.listen(PORT, () => {
-  console.log("AI Stock Analyst v3.0 running on port " + PORT);
+  console.log("AI Stock Analyst running on port " + PORT);
 });
