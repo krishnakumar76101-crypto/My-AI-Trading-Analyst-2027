@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ai-stock-trading-analyst-2027.onrender.com/sitemap.xml
