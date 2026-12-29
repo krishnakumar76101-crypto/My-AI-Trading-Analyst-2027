@@ -4,243 +4,544 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AI Stock Trading Analyst 2027</title>
-<meta name="description" content="AI powered Indian stock market analyst">
 
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#080d18;color:#edf3ff;font-family:Arial,sans-serif}
-header{padding:18px;background:#101a2b;border-bottom:1px solid #263650;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
-.logo{font-size:21px;font-weight:bold;color:#54d6ff}
-.status{color:#52e6a5;font-size:12px}
-main{max-width:1200px;margin:auto;padding:20px}
-h2{font-size:19px;margin:10px 0 18px}
-.card{background:#111c2e;border:1px solid #263650;border-radius:14px;padding:17px;margin-bottom:16px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
-label{display:block;color:#9eafc9;font-size:13px;margin-bottom:7px}
-input,select,textarea{width:100%;padding:13px;background:#081321;border:1px solid #30435e;color:white;border-radius:9px;font-size:15px;outline:none}
-button{padding:12px 17px;border:0;border-radius:9px;background:#13b9e9;color:#04111b;font-weight:bold;cursor:pointer}
-button:disabled{opacity:.5}
-.secondary{background:#263650;color:white}
-.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
-.metric{background:#0b1627;padding:14px;border-radius:10px}
-.metric small{color:#91a3bd}
-.metric strong{display:block;font-size:21px;margin-top:8px}
-#result,#chatMessages{white-space:pre-wrap;line-height:1.7;overflow-wrap:anywhere}
-#result{min-height:90px}
-.chatbox{height:280px;overflow:auto;background:#081321;padding:12px;border-radius:10px;margin-bottom:12px}
-.msg{padding:10px;margin:7px 0;border-radius:9px;background:#172840}
-.user{border-left:3px solid #13b9e9}
-.ai{border-left:3px solid #4de5a0}
-footer{text-align:center;color:#71839e;padding:25px;font-size:12px}
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 15px;
+  background: #080d18;
+  color: #eef4ff;
+  font-family: Arial, sans-serif;
+}
+
+.container {
+  max-width: 850px;
+  margin: auto;
+}
+
+header {
+  text-align: center;
+  padding: 22px 10px;
+  background: #111c30;
+  border: 1px solid #243956;
+  border-radius: 15px;
+  margin-bottom: 15px;
+}
+
+header h1 {
+  color: #36a3ff;
+  font-size: 25px;
+}
+
+header p {
+  color: #9eacc3;
+}
+
+.card {
+  background: #111c30;
+  border: 1px solid #263b5c;
+  border-radius: 14px;
+  padding: 18px;
+  margin-bottom: 15px;
+}
+
+h2 {
+  font-size: 19px;
+  color: #55b5ff;
+  margin-top: 0;
+}
+
+label {
+  display: block;
+  margin-top: 13px;
+  margin-bottom: 7px;
+  color: #c8d6eb;
+}
+
+input, select, textarea {
+  width: 100%;
+  padding: 13px;
+  background: #081426;
+  color: white;
+  border: 1px solid #385477;
+  border-radius: 8px;
+  font-size: 15px;
+}
+
+textarea {
+  min-height: 85px;
+  resize: vertical;
+}
+
+button {
+  padding: 13px 17px;
+  border: 0;
+  border-radius: 8px;
+  background: #1479ee;
+  color: white;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 14px;
+}
+
+button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.full {
+  width: 100%;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.result {
+  background: #081426;
+  padding: 13px;
+  border-radius: 9px;
+  border: 1px solid #263b5c;
+  margin-top: 12px;
+}
+
+.result strong {
+  display: block;
+  color: #8fa9c8;
+  font-size: 13px;
+  margin-bottom: 7px;
+}
+
+#signal {
+  font-size: 22px;
+  color: #ffce62;
+  font-weight: bold;
+}
+
+#analysis {
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+
+.chat-box {
+  height: 240px;
+  overflow-y: auto;
+  background: #081426;
+  padding: 12px;
+  border-radius: 9px;
+  line-height: 1.5;
+}
+
+.message {
+  padding: 10px;
+  border-radius: 8px;
+  margin-bottom: 9px;
+  background: #172a45;
+}
+
+.user {
+  background: #123c67;
+}
+
+.small {
+  font-size: 12px;
+  color: #9eacc3;
+  line-height: 1.5;
+}
+
+.status {
+  color: #7ee7b0;
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+footer {
+  text-align: center;
+  color: #8b9bb2;
+  font-size: 12px;
+  padding: 15px;
+}
+
+@media(max-width: 520px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
 </style>
 </head>
 
 <body>
+<div class="container">
 
 <header>
-<div class="logo">⚡ AI STOCK ANALYST</div>
-<div class="status">● AI DASHBOARD</div>
+  <h1>⚡ AI STOCK ANALYST</h1>
+  <p>● AI DASHBOARD</p>
+  <h2>📊 Market Intelligence 2027</h2>
+  <p>AI Powered Indian Stock Market Analysis</p>
 </header>
 
-<main>
+<!-- BROKER -->
+<section class="card">
+  <h2>🏦 Trading Broker</h2>
 
-<div class="card">
-<h2>📊 Market Intelligence 2027</h2>
-<p style="color:#9eafc9">AI Powered Indian Stock Market Analysis</p>
+  <label>Select Broker</label>
+  <select id="broker">
+    <option value="Angel One">Angel One</option>
+    <option value="Upstox">Upstox</option>
+  </select>
 
-<div class="grid">
-<div>
-<label>Market</label>
-<select id="market">
-<option>NSE</option>
-<option>BSE</option>
-</select>
-</div>
+  <div class="status" id="brokerStatus">
+    Selected Broker: Angel One
+  </div>
 
-<div>
-<label>Stock Symbol</label>
-<input id="symbol" placeholder="RELIANCE, TCS, INFY">
-</div>
+  <p class="small">
+    Broker selection is currently a dashboard preference.
+    API connection and real order execution are not enabled.
+  </p>
+</section>
 
-<div>
-<label>Current Price (₹)</label>
-<input id="price" type="number" placeholder="Enter verified price">
-</div>
+<!-- MARKET -->
+<section class="card">
+  <h2>📈 Market Information</h2>
 
-<div>
-<label>Trading Mode</label>
-<select id="mode">
-<option>Paper Trading</option>
-<option>Analysis Only</option>
-</select>
-</div>
-</div>
+  <label>Market</label>
+  <select id="market">
+    <option value="NSE">NSE</option>
+    <option value="BSE">BSE</option>
+  </select>
 
-<br>
-<button id="analyzeBtn" onclick="analyze()">🧠 Analyze Stock</button>
-</div>
+  <label>Stock Symbol</label>
+  <input id="symbol" placeholder="Example: RELIANCE">
 
-<div class="card">
-<h2>📈 Technical Indicators</h2>
+  <label>Current Price (₹)</label>
+  <input id="price" type="number" placeholder="Enter stock price">
 
-<div class="grid">
-<div><label>RSI (14)</label><input id="rsi" type="number" placeholder="Example: 55"></div>
-<div><label>EMA 9</label><input id="ema9" type="number" placeholder="Optional"></div>
-<div><label>EMA 20</label><input id="ema20" type="number" placeholder="Optional"></div>
-<div><label>EMA 50</label><input id="ema50" type="number" placeholder="Optional"></div>
-<div><label>EMA 200</label><input id="ema200" type="number" placeholder="Optional"></div>
-<div><label>MACD</label><input id="macd" placeholder="Bullish / Bearish"></div>
-</div>
+  <label>Trading Mode</label>
+  <select id="mode">
+    <option value="Analysis Only">Analysis Only</option>
+    <option value="Paper Trading">Paper Trading</option>
+  </select>
 
-<br>
-<label>Additional Market Information</label>
-<textarea id="extra" rows="3" placeholder="Enter market news, support, resistance..."></textarea>
-</div>
+  <button class="full" id="analyzeBtn" onclick="analyzeStock()">
+    🧠 Analyze Stock
+  </button>
+</section>
 
-<div class="card">
-<h2>🎯 AI Analysis Result</h2>
+<!-- INDICATORS -->
+<section class="card">
+  <h2>📊 Technical Indicators</h2>
 
-<div class="metrics">
-<div class="metric"><small>AI Signal</small><strong id="signal">--</strong></div>
-<div class="metric"><small>Entry</small><strong id="entry">--</strong></div>
-<div class="metric"><small>Target</small><strong id="target">--</strong></div>
-<div class="metric"><small>Stop Loss</small><strong id="stop">--</strong></div>
-</div>
+  <div class="grid">
+    <div>
+      <label>RSI (14)</label>
+      <input id="rsi" placeholder="Example: 55">
+    </div>
 
-<br>
-<div id="result">Your stock analysis will appear here.</div>
-<button class="secondary" onclick="speakResult()">🔊 Read Analysis</button>
-</div>
+    <div>
+      <label>EMA 9</label>
+      <input id="ema9" placeholder="Optional">
+    </div>
 
-<div class="card">
-<h2>🤖 Talk With Your AI Analyst</h2>
+    <div>
+      <label>EMA 20</label>
+      <input id="ema20" placeholder="Optional">
+    </div>
 
-<div class="chatbox" id="chatMessages">
-<div class="msg ai">Hello! I am your AI Stock Analyst. Ask me anything about stocks and trading.</div>
-</div>
+    <div>
+      <label>EMA 50</label>
+      <input id="ema50" placeholder="Optional">
+    </div>
 
-<div class="grid">
-<div><input id="chatInput" placeholder="Ask your AI analyst..."></div>
-<div style="display:flex;gap:8px">
-<button onclick="sendChat()">Send ➤</button>
-<button class="secondary" onclick="startVoice()">🎤</button>
-</div>
-</div>
-</div>
+    <div>
+      <label>EMA 200</label>
+      <input id="ema200" placeholder="Optional">
+    </div>
 
-<div class="card">
-<h2>⚠️ Risk Disclaimer</h2>
-<p style="color:#a9b8ce;line-height:1.7">
-This platform provides AI-generated educational analysis, not guaranteed trading signals. Market prices and indicators must be verified. No real orders are placed. Stock market investments involve risk.
-</p>
-</div>
+    <div>
+      <label>MACD</label>
+      <select id="macd">
+        <option value="">Not provided</option>
+        <option value="Bullish">Bullish</option>
+        <option value="Bearish">Bearish</option>
+        <option value="Neutral">Neutral</option>
+      </select>
+    </div>
+  </div>
 
-</main>
+  <label>Additional Market Information</label>
+  <textarea id="extra" placeholder="Enter market news, support, resistance..."></textarea>
+</section>
+
+<!-- RESULT -->
+<section class="card">
+  <h2>🎯 AI Analysis Result</h2>
+
+  <div class="result">
+    <strong>AI Signal</strong>
+    <div id="signal">--</div>
+  </div>
+
+  <div class="grid">
+    <div class="result">
+      <strong>Entry</strong>
+      <span id="entry">--</span>
+    </div>
+
+    <div class="result">
+      <strong>Target</strong>
+      <span id="target">--</span>
+    </div>
+
+    <div class="result">
+      <strong>Stop Loss</strong>
+      <span id="stopLoss">--</span>
+    </div>
+  </div>
+
+  <div class="result">
+    <strong>Detailed AI Analysis</strong>
+    <div id="analysis">Your AI analysis will appear here.</div>
+  </div>
+
+  <button onclick="readAnalysis()" class="full">
+    🔊 Read Analysis
+  </button>
+</section>
+
+<!-- CHAT -->
+<section class="card">
+  <h2>🤖 Talk With Your AI Analyst</h2>
+
+  <p class="small">
+    Hello! I am your AI Stock Analyst. Ask me anything about stocks and trading.
+  </p>
+
+  <div class="chat-box" id="chatBox">
+    <div class="message">
+      Hello! Ask me about NSE, BSE, RSI, EMA, MACD and risk management.
+    </div>
+  </div>
+
+  <label>Your Message</label>
+  <textarea id="chatInput" placeholder="Ask your AI analyst..."></textarea>
+
+  <button class="full" id="sendBtn" onclick="sendMessage()">
+    Send ➤
+  </button>
+
+  <button class="full" onclick="startVoice()">
+    🎤 Speak to AI
+  </button>
+
+  <div class="status" id="voiceStatus"></div>
+</section>
+
+<section class="card">
+  <h2>⚠️ Risk Disclaimer</h2>
+  <p class="small">
+    This platform provides AI-generated educational analysis,
+    not guaranteed trading signals. Market prices and indicators
+    must be verified. No real orders are placed. Stock market
+    investments involve risk.
+  </p>
+</section>
 
 <footer>
-AI Stock Trading Analyst 2027 • Powered by Gemini AI
+  AI Stock Trading Analyst 2027 • Powered by Gemini AI
 </footer>
 
+</div>
+
 <script>
-const $ = id => document.getElementById(id);
+const broker = document.getElementById("broker");
 
-async function api(path,data){
- const response=await fetch(path,{
-  method:"POST",
-  headers:{"Content-Type":"application/json"},
-  body:JSON.stringify(data)
- });
- const result=await response.json();
- if(!response.ok) throw new Error(result.error||"Request failed");
- return result;
-}
-
-async function analyze(){
- const symbol=$("symbol").value.trim().toUpperCase();
- if(!symbol){alert("Enter a stock symbol first.");return;}
-
- const btn=$("analyzeBtn");
- btn.disabled=true;
- btn.textContent="Analyzing...";
- $("result").textContent="AI is analyzing...";
-
- try{
-  const data=await api("/api/analyze",{
-   market:$("market").value,
-   symbol,
-   price:$("price").value,
-   mode:$("mode").value,
-   rsi:$("rsi").value,
-   ema9:$("ema9").value,
-   ema20:$("ema20").value,
-   ema50:$("ema50").value,
-   ema200:$("ema200").value,
-   macd:$("macd").value,
-   extra:$("extra").value
-  });
-
-  $("result").textContent=data.analysis;
-  $("signal").textContent=data.signal||"REVIEW";
-  $("entry").textContent=data.entry??"--";
-  $("target").textContent=data.target??"--";
-  $("stop").textContent=data.stopLoss??"--";
-
- }catch(e){
-  $("result").textContent="Error: "+e.message;
- }finally{
-  btn.disabled=false;
-  btn.textContent="🧠 Analyze Stock";
- }
-}
-
-function addMessage(text,type){
- const div=document.createElement("div");
- div.className="msg "+type;
- div.textContent=text;
- $("chatMessages").appendChild(div);
- $("chatMessages").scrollTop=$("chatMessages").scrollHeight;
-}
-
-async function sendChat(){
- const input=$("chatInput");
- const message=input.value.trim();
- if(!message)return;
-
- input.value="";
- addMessage(message,"user");
-
- try{
-  const data=await api("/api/chat",{message});
-  addMessage(data.reply,"ai");
- }catch(e){
-  addMessage("Error: "+e.message,"ai");
- }
-}
-
-$("chatInput").addEventListener("keydown",e=>{
- if(e.key==="Enter")sendChat();
+broker.addEventListener("change", () => {
+  document.getElementById("brokerStatus").textContent =
+    "Selected Broker: " + broker.value;
 });
 
-function speakResult(){
- const text=$("result").textContent;
- if(!text)return;
- speechSynthesis.cancel();
- speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+async function analyzeStock() {
+  const button = document.getElementById("analyzeBtn");
+
+  const symbol = document.getElementById("symbol").value.trim();
+
+  if (!symbol) {
+    alert("Please enter stock symbol.");
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "⏳ AI Analyzing...";
+
+  document.getElementById("signal").textContent = "Loading...";
+  document.getElementById("analysis").textContent = "Please wait...";
+
+  const data = {
+    market: document.getElementById("market").value,
+    symbol: symbol,
+    price: document.getElementById("price").value,
+    mode: document.getElementById("mode").value,
+    rsi: document.getElementById("rsi").value,
+    ema9: document.getElementById("ema9").value,
+    ema20: document.getElementById("ema20").value,
+    ema50: document.getElementById("ema50").value,
+    ema200: document.getElementById("ema200").value,
+    macd: document.getElementById("macd").value,
+    extra: document.getElementById("extra").value
+  };
+
+  try {
+    const response = await fetch("/api/analyze", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(data)
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Analysis failed");
+    }
+
+    document.getElementById("signal").textContent =
+      result.signal || "REVIEW";
+
+    document.getElementById("entry").textContent =
+      result.entry ?? "--";
+
+    document.getElementById("target").textContent =
+      result.target ?? "--";
+
+    document.getElementById("stopLoss").textContent =
+      result.stopLoss ?? "--";
+
+    document.getElementById("analysis").textContent =
+      result.analysis || "Analysis unavailable";
+
+  } catch (error) {
+    document.getElementById("signal").textContent = "ERROR";
+    document.getElementById("analysis").textContent =
+      error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = "🧠 Analyze Stock";
+  }
 }
 
-function startVoice(){
- const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!Recognition){
-  alert("Voice recognition is not supported in this browser.");
-  return;
- }
- const recognition=new Recognition();
- recognition.lang="hi-IN";
- recognition.onresult=e=>{
-  $("chatInput").value=e.results[0][0].transcript;
-  sendChat();
- };
- recognition.start();
+async function sendMessage() {
+  const input = document.getElementById("chatInput");
+  const button = document.getElementById("sendBtn");
+  const chatBox = document.getElementById("chatBox");
+
+  const message = input.value.trim();
+
+  if (!message) return;
+
+  addMessage(message, "user");
+  input.value = "";
+
+  button.disabled = true;
+  button.textContent = "Thinking...";
+
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ message })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Chat failed");
+    }
+
+    addMessage(result.reply || "No response received.", "ai");
+
+  } catch (error) {
+    addMessage("Error: " + error.message, "ai");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Send ➤";
+  }
+}
+
+function addMessage(message, type) {
+  const chatBox = document.getElementById("chatBox");
+
+  const div = document.createElement("div");
+  div.className = "message " + type;
+  div.textContent = message;
+
+  chatBox.appendChild(div);
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+function readAnalysis() {
+  const text = document.getElementById("analysis").textContent;
+
+  if (!text || text === "Your AI analysis will appear here.") {
+    alert("First analyze a stock.");
+    return;
+  }
+
+  const speech = new SpeechSynthesisUtterance(text);
+  speech.lang = "hi-IN";
+  speech.rate = 0.95;
+
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(speech);
+}
+
+function startVoice() {
+  const SpeechRecognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  if (!SpeechRecognition) {
+    alert("Voice recognition is not supported in this browser.");
+    return;
+  }
+
+  const recognition = new SpeechRecognition();
+
+  recognition.lang = "hi-IN";
+  recognition.interimResults = false;
+
+  document.getElementById("voiceStatus").textContent =
+    "Listening...";
+
+  recognition.onresult = event => {
+    document.getElementById("chatInput").value =
+      event.results[0][0].transcript;
+
+    document.getElementById("voiceStatus").textContent =
+      "Voice captured. Sending...";
+
+    sendMessage();
+  };
+
+  recognition.onerror = () => {
+    document.getElementById("voiceStatus").textContent =
+      "Voice recognition failed. Try again.";
+  };
+
+  recognition.onend = () => {
+    document.getElementById("voiceStatus").textContent = "";
+  };
+
+  recognition.start();
 }
 </script>
 
