@@ -12,32 +12,38 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 app.use(express.json({ limit: "100kb" }));
-
-// BROKER API ROUTES
 app.use("/api/brokers", brokersRouter);
 
-// GEMINI AI
 const apiKey = process.env.GEMINI_API_KEY;
 const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const ai = apiKey ? new GoogleGenAI({ apiKey }) : null;
 
 // EMA
-function calculateEMA(values, period) {
-  if (values.length < period) return null;
+function emaSeries(values, period) {
+  if (values.length < period) return [];
 
   const multiplier = 2 / (period + 1);
-
   let ema = values.slice(0, period)
-    .reduce((sum, value) => sum + value, 0) / period;
+    .reduce((a, b) => a + b, 0) / period;
+
+  const result = Array(period - 1).fill(null);
+  result.push(ema);
 
   for (let i = period; i < values.length; i++) {
     ema = (values[i] - ema) * multiplier + ema;
+    result.push(ema);
   }
 
-  return Number(ema.toFixed(2));
+  return result;
 }
 
-// RSI
+function calculateEMA(values, period) {
+  const series = emaSeries(values, period);
+  if (!series.length) return null;
+  return Number(series[series.length - 1].toFixed(2));
+}
+
+// RSI - Wilder
 function calculateRSI(values, period = 14) {
   if (values.length <= period) return null;
 
@@ -46,9 +52,8 @@ function calculateRSI(values, period = 14) {
 
   for (let i = 1; i <= period; i++) {
     const change = values[i] - values[i - 1];
-
-    if (change > 0) gains += change;
-    else losses += Math.abs(change);
+    gains += Math.max(change, 0);
+    losses += Math.max(-change, 0);
   }
 
   let avgGain = gains / period;
@@ -64,30 +69,46 @@ function calculateRSI(values, period = 14) {
       (avgLoss * (period - 1) + Math.max(-change, 0)) / period;
   }
 
-  if (avgLoss === 0) return 100;
+  if (avgLoss === 0) return avgGain === 0 ? 50 : 100;
 
   const rs = avgGain / avgLoss;
-
   return Number((100 - 100 / (1 + rs)).toFixed(2));
 }
 
-// MACD
+// MACD: 12, 26, 9
 function calculateMACD(values) {
-  if (values.length < 35) return null;
+  const fast = emaSeries(values, 12);
+  const slow = emaSeries(values, 26);
 
-  const fastEMA = calculateEMA(values, 12);
-  const slowEMA = calculateEMA(values, 26);
+  if (!fast.length || !slow.length) return null;
 
-  if (fastEMA === null || slowEMA === null) return null;
+  const macdLine = [];
+
+  for (let i = 0; i < values.length; i++) {
+    if (fast[i] === null || slow[i] === null) {
+      macdLine.push(null);
+    } else {
+      macdLine.push(fast[i] - slow[i]);
+    }
+  }
+
+  const validMacd = macdLine.filter(v => v !== null);
+  const signalSeries = emaSeries(validMacd, 9);
+
+  if (!signalSeries.length) return null;
+
+  const macd = validMacd[validMacd.length - 1];
+  const signal = signalSeries[signalSeries.length - 1];
 
   return {
-    macd: Number((fastEMA - slowEMA).toFixed(2)),
-    note: "MACD line estimate"
+    macd: Number(macd.toFixed(4)),
+    signal: Number(signal.toFixed(4)),
+    histogram: Number((macd - signal).toFixed(4))
   };
 }
 
-// TECHNICAL INDICATORS
-function calculateIndicators(candles) {
+// INPUT VALIDATION
+function getCloses(candles) {
   if (!Array.isArray(candles)) {
     throw new Error("Candles must be an array.");
   }
@@ -97,15 +118,22 @@ function calculateIndicators(candles) {
   }
 
   const closes = candles.map(item =>
-    typeof item === "number" ? item : Number(item.close)
+    typeof item === "number" ? item : Number(item?.close)
   );
 
   if (
     closes.length < 2 ||
-    closes.some(value => !Number.isFinite(value) || value <= 0)
+    closes.some(v => !Number.isFinite(v) || v <= 0)
   ) {
     throw new Error("Valid closing prices are required.");
   }
+
+  return closes;
+}
+
+// TECHNICAL INDICATORS
+function calculateIndicators(candles) {
+  const closes = getCloses(candles);
 
   return {
     candlesReceived: closes.length,
@@ -115,6 +143,64 @@ function calculateIndicators(candles) {
     EMA50: calculateEMA(closes, 50),
     EMA200: calculateEMA(closes, 200),
     MACD: calculateMACD(closes)
+  };
+}
+
+// RULE-BASED SIGNAL ENGINE
+function calculateSignal(indicators, price) {
+  const { RSI14, EMA20, EMA50, MACD } = indicators;
+
+  if (
+    RSI14 === null ||
+    EMA20 === null ||
+    EMA50 === null ||
+    MACD === null ||
+    !Number.isFinite(price)
+  ) {
+    return {
+      signal: "REVIEW",
+      reason: "Insufficient candle history."
+    };
+  }
+
+  let score = 0;
+
+  if (price > EMA20) score++;
+  else score--;
+
+  if (EMA20 > EMA50) score++;
+  else score--;
+
+  if (MACD.histogram > 0) score++;
+  else if (MACD.histogram < 0) score--;
+
+  if (RSI14 > 50 && RSI14 < 70) score++;
+  else if (RSI14 < 50 && RSI14 > 30) score--;
+
+  if (RSI14 >= 70 || RSI14 <= 30) {
+    return {
+      signal: "REVIEW",
+      reason: "RSI extreme zone. Confirmation required."
+    };
+  }
+
+  if (score >= 3) {
+    return {
+      signal: "BUY",
+      reason: "Multiple bullish technical conditions."
+    };
+  }
+
+  if (score <= -3) {
+    return {
+      signal: "SELL",
+      reason: "Multiple bearish technical conditions."
+    };
+  }
+
+  return {
+    signal: "HOLD",
+    reason: "Mixed technical conditions."
   };
 }
 
@@ -129,25 +215,60 @@ app.get("/api/health", (req, res) => {
     status: "online",
     aiConfigured: Boolean(ai),
     indicatorsEngine: true,
+    macdSignalLine: true,
+    macdHistogram: true,
+    signalEngine: true,
     brokerRoutes: true,
     service: "AI Stock Analyst 2027"
   });
 });
 
-// BROKER STATUS IS AVAILABLE AT:
-// GET /api/brokers/status
-
 // INDICATORS API
 app.post("/api/indicators", (req, res) => {
   try {
-    const result = calculateIndicators(req.body?.candles);
-    res.json(result);
+    const indicators = calculateIndicators(req.body?.candles);
+
+    res.json({
+      success: true,
+      indicators
+    });
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    res.status(400).json({
+      success: false,
+      error: error.message
+    });
   }
 });
 
-// STOCK ANALYSIS
+// TECHNICAL SIGNAL API
+app.post("/api/signal", (req, res) => {
+  try {
+    const candles = req.body?.candles;
+    const closes = getCloses(candles);
+    const indicators = calculateIndicators(candles);
+    const price = closes[closes.length - 1];
+
+    const result = calculateSignal(indicators, price);
+
+    res.json({
+      success: true,
+      symbol: String(req.body?.symbol || "UNKNOWN").slice(0, 30),
+      price,
+      signal: result.signal,
+      reason: result.reason,
+      indicators,
+      liveData: false,
+      disclaimer: "Educational technical signal only. Not a trade recommendation."
+    });
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
+// GEMINI STOCK ANALYSIS
 app.post("/api/analyze", async (req, res) => {
   try {
     if (!ai) {
@@ -181,7 +302,7 @@ app.post("/api/analyze", async (req, res) => {
     const stockData = {
       market: String(market || "NSE").slice(0, 10),
       symbol: symbol.trim().toUpperCase(),
-      price: price || "Not provided",
+      price: price ?? "Not provided",
       mode: String(mode || "Analysis Only"),
       RSI: indicators?.RSI14 ?? rsi ?? "Not provided",
       EMA9: indicators?.EMA9 ?? ema9 ?? "Not provided",
@@ -194,23 +315,22 @@ app.post("/api/analyze", async (req, res) => {
 
     const prompt = `
 You are AI Stock Analyst 2027.
-
-Analyze this Indian stock data:
+Analyze the supplied Indian stock data:
 ${JSON.stringify(stockData)}
 
 Rules:
-1. Respond in simple Hindi/Hinglish.
-2. Never invent live prices or news.
-3. Explain missing information.
-4. Explain bullish and bearish factors.
-5. Explain RSI, EMA and MACD.
-6. Never guarantee profits.
-7. Never place real trades.
-8. If information is insufficient, use REVIEW.
-9. Do not invent numerical price levels.
-10. Explain risks clearly.
+- Reply in simple Hindi/Hinglish.
+- Never invent live prices or news.
+- Clearly identify missing information.
+- Explain bullish and bearish factors.
+- Explain RSI, EMA and MACD.
+- Never guarantee profit.
+- Never place trades.
+- If data is insufficient, use REVIEW.
+- Do not invent entry, target or stop-loss prices.
+- Explain risks clearly.
 
-Return only valid JSON:
+Return valid JSON:
 {
   "signal": "BUY / SELL / HOLD / REVIEW",
   "entry": null,
@@ -231,24 +351,23 @@ Return only valid JSON:
     });
 
     const result = JSON.parse(response.text || "{}");
-    const allowedSignals = ["BUY", "SELL", "HOLD", "REVIEW"];
+    const allowed = ["BUY", "SELL", "HOLD", "REVIEW"];
 
     res.json({
-      signal: allowedSignals.includes(result.signal)
+      signal: allowed.includes(result.signal)
         ? result.signal : "REVIEW",
       entry: result.entry ?? "--",
       target: result.target ?? "--",
       stopLoss: result.stopLoss ?? "--",
       indicators,
-      analysis:
-        String(result.analysis || "Analysis unavailable") +
+      liveData: false,
+      analysis: String(result.analysis || "Analysis unavailable") +
         "\n\nRisk: " +
-        String(result.risk || "Verify all information independently.")
+        String(result.risk || "Verify information independently.")
     });
 
   } catch (error) {
     console.error("Analysis error:", error.message);
-
     res.status(500).json({
       error: "Stock analysis failed. Check server logs."
     });
@@ -286,7 +405,7 @@ Use simple Hindi/Hinglish.
 Never guarantee profits.
 Never pretend to have live data.
 Never claim to execute trades.
-,
+
 User question: ${message.trim()}
 `,
       config: { temperature: 0.5 }
@@ -298,7 +417,6 @@ User question: ${message.trim()}
 
   } catch (error) {
     console.error("Chat error:", error.message);
-
     res.status(500).json({
       error: "AI chat failed. Please try again."
     });
