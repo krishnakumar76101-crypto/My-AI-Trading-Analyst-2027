@@ -531,4 +531,33 @@ loadBrokerStatus();
 </script>
 
 </body>
-</html>
+<div style="padding:15px;background:#111827;color:white;border-radius:12px;margin:15px 0;">
+  <h3>🧪 Test Signal</h3>
+  <button onclick="testSignal()" style="padding:12px;background:#16a34a;color:white;border:0;border-radius:8px;">
+    TEST API
+  </button>
+  <pre id="signalResult" style="white-space:pre-wrap;"></pre>
+</div>
+
+<script>
+async function testSignal() {
+  const result = document.getElementById("signalResult");
+  result.textContent = "Testing...";
+
+  try {
+    const response = await fetch("/api/signal", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        symbol: "TEST",
+        candles: Array.from({length:120}, (_, i) => 100 + i)
+      })
+    });
+
+    const data = await response.json();
+    result.textContent = JSON.stringify(data, null, 2);
+  } catch (error) {
+    result.textContent = "Error: " + error.message;
+  }
+}
+</script>
