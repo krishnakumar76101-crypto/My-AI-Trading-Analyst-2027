@@ -18,6 +18,9 @@ const apiKey = process.env.GEMINI_API_KEY;
 const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const ai = apiKey ? new GoogleGenAI({ apiKey }) : null;
 
+const bharatStockKey = process.env.BHARATSTOCK_API_KEY;
+const bharatStockBase = "https://bharatstockapi.com";
+
 // EMA
 function emaSeries(values, period) {
   if (values.length < period) return [];
@@ -40,6 +43,7 @@ function emaSeries(values, period) {
 function calculateEMA(values, period) {
   const series = emaSeries(values, period);
   if (!series.length) return null;
+
   return Number(series[series.length - 1].toFixed(2));
 }
 
@@ -146,7 +150,7 @@ function calculateIndicators(candles) {
   };
 }
 
-// RULE-BASED SIGNAL ENGINE
+// SIGNAL ENGINE
 function calculateSignal(indicators, price) {
   const { RSI14, EMA20, EMA50, MACD } = indicators;
 
@@ -163,6 +167,13 @@ function calculateSignal(indicators, price) {
     };
   }
 
+  if (RSI14 >= 70 || RSI14 <= 30) {
+    return {
+      signal: "REVIEW",
+      reason: "RSI extreme zone. Confirmation required."
+    };
+  }
+
   let score = 0;
 
   if (price > EMA20) score++;
@@ -176,13 +187,6 @@ function calculateSignal(indicators, price) {
 
   if (RSI14 > 50 && RSI14 < 70) score++;
   else if (RSI14 < 50 && RSI14 > 30) score--;
-
-  if (RSI14 >= 70 || RSI14 <= 30) {
-    return {
-      signal: "REVIEW",
-      reason: "RSI extreme zone. Confirmation required."
-    };
-  }
 
   if (score >= 3) {
     return {
@@ -214,6 +218,7 @@ app.get("/api/health", (req, res) => {
   res.json({
     status: "online",
     aiConfigured: Boolean(ai),
+    bharatStockConfigured: Boolean(bharatStockKey),
     indicatorsEngine: true,
     macdSignalLine: true,
     macdHistogram: true,
@@ -264,6 +269,135 @@ app.post("/api/signal", (req, res) => {
     res.status(400).json({
       success: false,
       error: error.message
+    });
+  }
+});
+
+// BHARATSTOCK NSE EOD MARKET DATA
+app.get("/api/market/:symbol", async (req, res) => {
+  try {
+    if (!bharatStockKey) {
+      return res.status(503).json({
+        success: false,
+        error: "BharatStock API key is not configured."
+      });
+    }
+
+    const symbol = String(req.params.symbol || "")
+      .trim()
+      .toUpperCase();
+
+    if (!/^[A-Z0-9.&-]{1,30}$/.test(symbol)) {
+      return res.status(400).json({
+        success: false,
+        error: "Invalid stock symbol."
+      });
+    }
+
+    const url =
+      `${bharatStockBase}/v1/stocks/${encodeURIComponent(symbol)}/prices` +
+      "?page=1&page_size=250&exchange=NSE";
+
+    const providerResponse = await fetch(url, {
+      method: "GET",
+      headers: {
+        "X-API-Key": bharatStockKey,
+        "Accept": "application/json"
+      },
+      signal: AbortSignal.timeout(20000)
+    });
+
+    const providerData = await providerResponse.json()
+      .catch(() => ({}));
+
+    if (!providerResponse.ok) {
+      console.error(
+        "BharatStock API error:",
+        providerResponse.status
+      );
+
+      return res.status(
+        providerResponse.status === 401 ? 502 :
+        providerResponse.status === 429 ? 429 :
+        providerResponse.status === 404 ? 404 : 502
+      ).json({
+        success: false,
+        error:
+          providerResponse.status === 401
+            ? "BharatStock API key is invalid. Check your Render environment variable."
+            : providerResponse.status === 429
+            ? "BharatStock daily request limit reached."
+            : providerResponse.status === 404
+            ? "Stock symbol not found."
+            : "Market data provider request failed."
+      });
+    }
+
+    if (
+      !Array.isArray(providerData.data) ||
+      providerData.data.length === 0
+    ) {
+      return res.status(404).json({
+        success: false,
+        error: "No price history found for this stock."
+      });
+    }
+
+    // Provider returns newest first.
+    // Indicators need oldest first.
+    const rows = providerData.data
+      .filter(row =>
+        row &&
+        Number.isFinite(Number(row.close)) &&
+        Number(row.close) > 0 &&
+        row.trade_date
+      )
+      .sort((a, b) =>
+        new Date(a.trade_date) - new Date(b.trade_date)
+      );
+
+    if (rows.length < 50) {
+      return res.status(422).json({
+        success: false,
+        error: "Not enough historical prices for reliable analysis.",
+        candlesReceived: rows.length
+      });
+    }
+
+    const candles = rows.map(row => ({
+      close: Number(row.close)
+    }));
+
+    const indicators = calculateIndicators(candles);
+    const price = candles[candles.length - 1].close;
+    const result = calculateSignal(indicators, price);
+
+    res.json({
+      success: true,
+      source: "BharatStock",
+      exchange: "NSE",
+      symbol,
+      price,
+      tradeDate: rows[rows.length - 1].trade_date,
+      dataType: "EOD",
+      liveData: false,
+      candlesReceived: candles.length,
+      signal: result.signal,
+      reason: result.reason,
+      indicators,
+      disclaimer:
+        "Historical end-of-day data. Educational analysis only, not a trade recommendation."
+    });
+
+  } catch (error) {
+    console.error("Market data error:", error.message);
+
+    res.status(500).json({
+      success: false,
+      error:
+        error.name === "TimeoutError"
+          ? "Market data request timed out. Try again."
+          : "Could not retrieve market data."
     });
   }
 });
