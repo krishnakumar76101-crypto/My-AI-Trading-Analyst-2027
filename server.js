@@ -1,7 +1,9 @@
+
 import express from "express";
 import { GoogleGenAI } from "@google/genai";
 import path from "path";
 import { fileURLToPath } from "url";
+import brokersRouter from "./brokers.js";
 
 const app = express();
 const PORT = process.env.PORT || 10000;
@@ -11,15 +13,20 @@ const __dirname = path.dirname(__filename);
 
 app.use(express.json({ limit: "100kb" }));
 
+// BROKER API ROUTES
+app.use("/api/brokers", brokersRouter);
+
+// GEMINI AI
 const apiKey = process.env.GEMINI_API_KEY;
 const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const ai = apiKey ? new GoogleGenAI({ apiKey }) : null;
 
-// EMA calculation
+// EMA
 function calculateEMA(values, period) {
   if (values.length < period) return null;
 
   const multiplier = 2 / (period + 1);
+
   let ema = values.slice(0, period)
     .reduce((sum, value) => sum + value, 0) / period;
 
@@ -30,7 +37,7 @@ function calculateEMA(values, period) {
   return Number(ema.toFixed(2));
 }
 
-// RSI calculation
+// RSI
 function calculateRSI(values, period = 14) {
   if (values.length <= period) return null;
 
@@ -39,6 +46,7 @@ function calculateRSI(values, period = 14) {
 
   for (let i = 1; i <= period; i++) {
     const change = values[i] - values[i - 1];
+
     if (change > 0) gains += change;
     else losses += Math.abs(change);
   }
@@ -48,17 +56,22 @@ function calculateRSI(values, period = 14) {
 
   for (let i = period + 1; i < values.length; i++) {
     const change = values[i] - values[i - 1];
-    avgGain = (avgGain * (period - 1) + Math.max(change, 0)) / period;
-    avgLoss = (avgLoss * (period - 1) + Math.max(-change, 0)) / period;
+
+    avgGain =
+      (avgGain * (period - 1) + Math.max(change, 0)) / period;
+
+    avgLoss =
+      (avgLoss * (period - 1) + Math.max(-change, 0)) / period;
   }
 
   if (avgLoss === 0) return 100;
 
   const rs = avgGain / avgLoss;
+
   return Number((100 - 100 / (1 + rs)).toFixed(2));
 }
 
-// MACD calculation
+// MACD
 function calculateMACD(values) {
   if (values.length < 35) return null;
 
@@ -73,7 +86,7 @@ function calculateMACD(values) {
   };
 }
 
-// Technical indicators
+// TECHNICAL INDICATORS
 function calculateIndicators(candles) {
   if (!Array.isArray(candles)) {
     throw new Error("Candles must be an array.");
@@ -116,9 +129,13 @@ app.get("/api/health", (req, res) => {
     status: "online",
     aiConfigured: Boolean(ai),
     indicatorsEngine: true,
+    brokerRoutes: true,
     service: "AI Stock Analyst 2027"
   });
 });
+
+// BROKER STATUS IS AVAILABLE AT:
+// GET /api/brokers/status
 
 // INDICATORS API
 app.post("/api/indicators", (req, res) => {
@@ -195,12 +212,12 @@ Rules:
 
 Return only valid JSON:
 {
- "signal": "BUY / SELL / HOLD / REVIEW",
- "entry": null,
- "target": null,
- "stopLoss": null,
- "analysis": "Detailed Hindi analysis",
- "risk": "Risk explanation"
+  "signal": "BUY / SELL / HOLD / REVIEW",
+  "entry": null,
+  "target": null,
+  "stopLoss": null,
+  "analysis": "Detailed Hindi analysis",
+  "risk": "Risk explanation"
 }
 `;
 
@@ -231,6 +248,7 @@ Return only valid JSON:
 
   } catch (error) {
     console.error("Analysis error:", error.message);
+
     res.status(500).json({
       error: "Stock analysis failed. Check server logs."
     });
@@ -264,12 +282,11 @@ app.post("/api/chat", async (req, res) => {
 You are AI Stock Analyst 2027.
 Explain Indian stock markets, NSE, BSE, RSI, EMA,
 MACD, trading psychology and risk management.
-
 Use simple Hindi/Hinglish.
 Never guarantee profits.
 Never pretend to have live data.
 Never claim to execute trades.
-
+,
 User question: ${message.trim()}
 `,
       config: { temperature: 0.5 }
@@ -281,6 +298,7 @@ User question: ${message.trim()}
 
   } catch (error) {
     console.error("Chat error:", error.message);
+
     res.status(500).json({
       error: "AI chat failed. Please try again."
     });
