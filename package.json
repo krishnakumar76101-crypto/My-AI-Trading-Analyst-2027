@@ -1,3 +1,4 @@
+
 {
   "name": "ai-stock-trading-analyst-2027",
   "version": "1.0.0",
@@ -7,6 +8,8 @@
   },
   "dependencies": {
     "@google/genai": "^3.12.0",
-    "express": "^5.1.0"
+    "express": "^5.1.0",
+    "firebase-admin": "^13.5.0",
+    "resend": "^6.0.0"
   }
 }
