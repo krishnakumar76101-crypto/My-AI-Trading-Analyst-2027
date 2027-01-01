@@ -281,6 +281,7 @@ app.get("/api/health", (req, res) => {
     macdHistogram: true,
     signalEngine: true,
     automaticAIAnalysis: true,
+    chartCandles: true,
     brokerRoutes: true,
     service: "AI Stock Analyst 2027"
   });
@@ -334,7 +335,7 @@ app.post("/api/signal", (req, res) => {
   }
 });
 
-// BHARATSTOCK NSE EOD + AUTOMATIC GEMINI ANALYSIS
+// BHARATSTOCK NSE EOD + CHART DATA + GEMINI
 app.get("/api/market/:symbol", async (req, res) => {
   try {
     if (!bharatStockKey) {
@@ -421,9 +422,38 @@ app.get("/api/market/:symbol", async (req, res) => {
       });
     }
 
+    // Closing prices used for indicators
     const candles = rows.map(row => ({
       close: Number(row.close)
     }));
+
+    // Actual OHLC data used for candlestick chart.
+    // Rows without all four valid OHLC values are excluded from chart data.
+    const chartCandles = rows
+      .map(row => {
+        const open = Number(row.open);
+        const high = Number(row.high);
+        const low = Number(row.low);
+        const close = Number(row.close);
+
+        const valid =
+          [open, high, low, close].every(
+            value => Number.isFinite(value) && value > 0
+          ) &&
+          high >= Math.max(open, close, low) &&
+          low <= Math.min(open, close, high);
+
+        if (!valid) return null;
+
+        return {
+          time: String(row.trade_date).slice(0, 10),
+          open,
+          high,
+          low,
+          close
+        };
+      })
+      .filter(Boolean);
 
     const indicators = calculateIndicators(candles);
     const price = candles[candles.length - 1].close;
@@ -443,15 +473,20 @@ app.get("/api/market/:symbol", async (req, res) => {
       indicators
     };
 
-    // AUTOMATIC GEMINI REPORT
     const aiResult = await generateAIAnalysis(stockData);
 
     res.json({
       success: true,
       source: "BharatStock",
       ...stockData,
+
+      // Chart data: actual OHLC values only
+      chartDataAvailable: chartCandles.length > 0,
+      chartCandles,
+
       aiAnalysisStatus: aiResult.status,
       aiAnalysis: aiResult.report,
+
       disclaimer:
         "Historical end-of-day data. Educational analysis only, not a trade recommendation."
     });
