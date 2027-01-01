@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -174,6 +173,20 @@ button:disabled{opacity:.55}
  line-height:1.6
 }
 
+.plan-note{
+ color:#a9bbd3;
+ font-size:12px;
+ line-height:1.6;
+ margin-top:12px
+}
+
+.plan-status{
+ color:#42d9ff;
+ font-weight:bold;
+ margin:12px 0;
+ font-size:14px
+}
+
 footer{
  text-align:center;
  color:#71829d;
@@ -313,6 +326,68 @@ footer{
  </div>
 </div>
 
+<!-- ADVANCED ANALYSIS -->
+
+<div class="card">
+ <h2>Advanced AI Analysis</h2>
+
+ <div id="advancedStatus" class="status">
+  Advanced analysis will appear after stock search.
+ </div>
+
+ <div class="grid">
+
+  <div class="stat">
+   <small>Technical Alignment Score</small>
+   <strong id="confidenceScore">--</strong>
+  </div>
+
+  <div class="stat">
+   <small>Support</small>
+   <strong id="supportValue">--</strong>
+  </div>
+
+  <div class="stat">
+   <small>Resistance</small>
+   <strong id="resistanceValue">--</strong>
+  </div>
+
+  <div class="stat">
+   <small>Suggested Entry Price</small>
+   <strong id="entryPrice">--</strong>
+  </div>
+
+  <div class="stat">
+   <small>Stop Loss</small>
+   <strong id="stopLoss">--</strong>
+  </div>
+
+  <div class="stat">
+   <small>Target 1</small>
+   <strong id="target1">--</strong>
+  </div>
+
+  <div class="stat">
+   <small>Target 2</small>
+   <strong id="target2">--</strong>
+  </div>
+
+  <div class="stat">
+   <small>Risk / Reward Ratio</small>
+   <strong id="riskReward">--</strong>
+  </div>
+
+ </div>
+
+ <div id="planStatus" class="plan-status">
+  Waiting for analysis...
+ </div>
+
+ <div id="planNote" class="plan-note">
+  The alignment score is a technical indicator score, not the probability of profit.
+ </div>
+</div>
+
 <div class="card">
  <h2>Automatic Gemini Report</h2>
 
@@ -359,6 +434,8 @@ footer{
  <div class="disclaimer">
   This platform provides educational market analysis only.
   Market data may be delayed. Signals are not guaranteed.
+  Advanced levels are estimates based on available historical data.
+  Technical Alignment Score is not a probability of profit.
   This website does not place real orders or provide
   personalized investment advice. Always verify data independently.
  </div>
@@ -762,6 +839,78 @@ function showTechnical(data){
  );
 }
 
+// ADVANCED ANALYSIS DISPLAY
+
+function showAdvancedPlan(plan){
+ if(!plan || typeof plan!=="object"){
+  $("advancedStatus").textContent=
+   "Advanced analysis data was not returned by the server.";
+  return;
+ }
+
+ $("advancedStatus").textContent=
+  "Advanced technical analysis loaded.";
+
+ const score=number(plan.confidenceScore);
+
+ setText(
+  "confidenceScore",
+  score===null ? "--" : score.toFixed(0)+"%"
+ );
+
+ setText("supportValue",formatPrice(plan.support));
+ setText("resistanceValue",formatPrice(plan.resistance));
+ setText("entryPrice",formatPrice(plan.entryPrice));
+ setText("stopLoss",formatPrice(plan.stopLoss));
+ setText("target1",formatPrice(plan.target1));
+ setText("target2",formatPrice(plan.target2));
+ setText("riskReward",plan.riskRewardRatio);
+
+ setText(
+  "planStatus",
+  plan.planStatus || "Analysis available"
+ );
+
+ const notes=[];
+
+ if(plan.confidenceType){
+  notes.push(plan.confidenceType);
+ }
+
+ if(number(plan.atr)!==null){
+  notes.push("ATR: ₹"+number(plan.atr).toFixed(2));
+ }
+
+ if(plan.disclaimer){
+  notes.push(plan.disclaimer);
+ }
+
+ $("planNote").textContent=notes.join(" | ") ||
+  "Estimated levels based on available historical data. Not guaranteed.";
+}
+
+function resetAdvancedPlan(){
+ [
+  "confidenceScore",
+  "supportValue",
+  "resistanceValue",
+  "entryPrice",
+  "stopLoss",
+  "target1",
+  "target2",
+  "riskReward"
+ ].forEach(id=>setText(id,"--"));
+
+ $("advancedStatus").textContent=
+  "Waiting for stock search...";
+
+ $("planStatus").textContent=
+  "Waiting for analysis...";
+
+ $("planNote").textContent=
+  "The alignment score is a technical indicator score, not the probability of profit.";
+}
+
 function showReport(data){
  const status=data.aiAnalysisStatus || "unknown";
  const report=data.aiAnalysis || data.analysis || data.aiReport;
@@ -816,6 +965,7 @@ async function searchStock(){
  $("signalResult").textContent=
   "Analysing stock...";
 
+ resetAdvancedPlan();
  clearCharts();
 
  try{
@@ -841,6 +991,7 @@ async function searchStock(){
   );
 
   showTechnical(data);
+  showAdvancedPlan(data.advancedPlan);
   showReport(data);
   showSignal(data);
 
@@ -868,6 +1019,8 @@ async function searchStock(){
 
   $("signalResult").textContent=
    "Signal unavailable.";
+
+  resetAdvancedPlan();
 
  }finally{
   button.disabled=false;
