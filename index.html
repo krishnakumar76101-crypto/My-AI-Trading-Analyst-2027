@@ -31,12 +31,13 @@ button:disabled{opacity:.6;cursor:wait}
 .small{font-size:12px;color:#9eacc3;line-height:1.5}
 .status{color:#7ee7b0;margin-top:10px;font-size:13px}
 footer{text-align:center;color:#8b9bb2;font-size:12px;padding:15px}
-#indicatorResult{white-space:pre-wrap;overflow-wrap:anywhere;color:#a8e6c1;font-size:13px;line-height:1.6}
+#indicatorResult,#signalResult{white-space:pre-wrap;overflow-wrap:anywhere;color:#a8e6c1;font-size:13px;line-height:1.6}
 .broker-status{background:#081426;border:1px solid #263b5c;padding:14px;border-radius:9px;margin-top:12px}
 .broker-status strong{display:block;margin-bottom:7px}
 .connected{color:#7ee7b0}
 .not-configured{color:#ffce62}
 .error-status{color:#ff8585}
+.stock-price{font-size:27px;color:#7ee7b0;font-weight:bold;margin:10px 0}
 @media(max-width:520px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -53,86 +54,63 @@ footer{text-align:center;color:#8b9bb2;font-size:12px;padding:15px}
 
 <section class="card">
 <h2>🏦 Trading Broker</h2>
-
 <label>Select Broker</label>
 <select id="broker">
 <option value="Angel One">Angel One</option>
 <option value="Upstox">Upstox</option>
 </select>
-
 <div class="status" id="brokerStatus">Checking broker status...</div>
-
 <div class="grid">
 <div class="broker-status">
 <strong>Angel One API</strong>
 <div id="angelStatus" class="not-configured">Checking...</div>
 </div>
-
 <div class="broker-status">
 <strong>Upstox API</strong>
 <div id="upstoxStatus" class="not-configured">Checking...</div>
 </div>
 </div>
+<button class="full" id="refreshBrokerBtn" onclick="loadBrokerStatus()">🔄 Refresh Broker Status</button>
+<p class="small">Status checks server-side credential configuration only. It does not confirm authentication or live market data. No real orders are placed.</p>
+</section>
 
-<button class="full" id="refreshBrokerBtn" onclick="loadBrokerStatus()">
-🔄 Refresh Broker Status
-</button>
-
-<p class="small">
-Status only checks whether API credentials are configured on the server.
-It does not confirm authentication or live market data.
-No real orders are placed.
-</p>
+<!-- NEW NSE STOCK SEARCH -->
+<section class="card">
+<h2>🔎 NSE Stock Search & Analysis</h2>
+<p class="small">Search a stock symbol to fetch historical market data from BharatStock.</p>
+<label>NSE Stock Symbol</label>
+<input id="searchSymbol" placeholder="Example: RELIANCE, TCS, INFY">
+<button class="full" id="searchBtn" onclick="searchStock()">📊 SEARCH & ANALYZE</button>
+<div id="stockSearchResult" class="result">Enter a stock symbol to begin.</div>
 </section>
 
 <section class="card">
 <h2>📈 Market Information</h2>
-
 <label>Market</label>
 <select id="market">
 <option value="NSE">NSE</option>
 <option value="BSE">BSE</option>
 </select>
-
 <label>Stock Symbol</label>
 <input id="symbol" placeholder="Example: RELIANCE">
-
 <label>Current Price (₹)</label>
 <input id="price" type="number" placeholder="Enter stock price">
-
 <label>Trading Mode</label>
 <select id="mode">
 <option value="Analysis Only">Analysis Only</option>
 <option value="Paper Trading">Paper Trading</option>
 </select>
-
 <button class="full" id="analyzeBtn" onclick="analyzeStock()">🧠 Analyze Stock</button>
 </section>
 
 <section class="card">
 <h2>📊 Technical Indicators</h2>
-
 <div class="grid">
-<div>
-<label>RSI (14)</label>
-<input id="rsi" placeholder="Example: 55">
-</div>
-<div>
-<label>EMA 9</label>
-<input id="ema9" placeholder="Optional">
-</div>
-<div>
-<label>EMA 20</label>
-<input id="ema20" placeholder="Optional">
-</div>
-<div>
-<label>EMA 50</label>
-<input id="ema50" placeholder="Optional">
-</div>
-<div>
-<label>EMA 200</label>
-<input id="ema200" placeholder="Optional">
-</div>
+<div><label>RSI (14)</label><input id="rsi" placeholder="Example: 55"></div>
+<div><label>EMA 9</label><input id="ema9" placeholder="Optional"></div>
+<div><label>EMA 20</label><input id="ema20" placeholder="Optional"></div>
+<div><label>EMA 50</label><input id="ema50" placeholder="Optional"></div>
+<div><label>EMA 200</label><input id="ema200" placeholder="Optional"></div>
 <div>
 <label>MACD</label>
 <select id="macd">
@@ -143,219 +121,232 @@ No real orders are placed.
 </select>
 </div>
 </div>
-
 <label>Additional Market Information</label>
 <textarea id="extra" placeholder="Enter market news, support, resistance..."></textarea>
-
 <button class="full" id="testIndicatorsBtn" onclick="testIndicators()">🧪 Test Indicators</button>
-
 <div class="result">
 <strong>Indicators Test Result</strong>
 <pre id="indicatorResult">Test not started.</pre>
 </div>
-
-<p class="small">Test uses sample numbers only. These are not live NSE/BSE prices.</p>
+<p class="small">Indicator test uses sample numbers, not live market prices.</p>
 </section>
 
 <section class="card">
 <h2>🎯 AI Analysis Result</h2>
-
 <div class="result">
 <strong>AI Signal</strong>
 <div id="signal">--</div>
 </div>
-
 <div class="grid">
 <div class="result"><strong>Entry</strong><span id="entry">--</span></div>
 <div class="result"><strong>Target</strong><span id="target">--</span></div>
 <div class="result"><strong>Stop Loss</strong><span id="stopLoss">--</span></div>
 </div>
-
 <div class="result">
 <strong>Detailed AI Analysis</strong>
 <div id="analysis">Your AI analysis will appear here.</div>
 </div>
-
 <button onclick="readAnalysis()" class="full">🔊 Read Analysis</button>
 </section>
 
 <section class="card">
 <h2>🤖 Talk With Your AI Analyst</h2>
-<p class="small">Hello! Ask me anything about stocks and trading.</p>
-
+<p class="small">Ask questions about stocks and trading.</p>
 <div class="chat-box" id="chatBox">
 <div class="message">Hello! Ask me about NSE, BSE, RSI, EMA, MACD and risk management.</div>
 </div>
-
 <label>Your Message</label>
 <textarea id="chatInput" placeholder="Ask your AI analyst..."></textarea>
-
 <button class="full" id="sendBtn" onclick="sendMessage()">Send ➤</button>
 <button class="full" onclick="startVoice()">🎤 Speak to AI</button>
 <div class="status" id="voiceStatus"></div>
 </section>
 
 <section class="card">
+<h2>🧪 Test Signal API</h2>
+<button class="full" id="testSignalBtn" onclick="testSignal()">TEST SIGNAL API</button>
+<div class="result"><pre id="signalResult">Test not started.</pre></div>
+</section>
+
+<section class="card">
 <h2>⚠️ Risk Disclaimer</h2>
 <p class="small">
 This platform provides AI-generated educational analysis, not guaranteed trading signals.
-Market prices and indicators must be verified.
-No real orders are placed.
-Stock market investments involve risk.
+Market prices and indicators must be verified. Historical EOD data is not live intraday data.
+No real orders are placed. Stock market investments involve risk.
 </p>
 </section>
 
 <footer>AI Stock Trading Analyst 2027 • Powered by Gemini AI</footer>
-
 </div>
 
 <script>
 
-// BROKER SELECTION
+// BROKER STATUS
 const broker = document.getElementById("broker");
-
-broker.addEventListener("change", updateSelectedBroker);
+broker.addEventListener("change",updateSelectedBroker);
 
 function updateSelectedBroker(){
-document.getElementById("brokerStatus").textContent =
-"Selected Broker: " + broker.value;
+document.getElementById("brokerStatus").textContent="Selected Broker: "+broker.value;
 }
 
-// LOAD BROKER API STATUS
 async function loadBrokerStatus(){
+const button=document.getElementById("refreshBrokerBtn");
+const angel=document.getElementById("angelStatus");
+const upstox=document.getElementById("upstoxStatus");
+button.disabled=true;
+button.textContent="⏳ Checking...";
+try{
+const response=await fetch("/api/brokers/status");
+const result=await response.json();
+if(!response.ok||!result.success)throw new Error("Broker status request failed");
+const angelData=result.brokers.find(item=>item.broker==="Angel One");
+const upstoxData=result.brokers.find(item=>item.broker==="Upstox");
+if(angelData){
+angel.textContent=angelData.configured?"Credentials configured":"Not Configured";
+angel.className=angelData.configured?"connected":"not-configured";
+}
+if(upstoxData){
+upstox.textContent=upstoxData.configured?"Credentials configured":"Not Configured";
+upstox.className=upstoxData.configured?"connected":"not-configured";
+}
+updateSelectedBroker();
+}catch(error){
+angel.textContent="Connection Error";
+upstox.textContent="Connection Error";
+angel.className="error-status";
+upstox.className="error-status";
+document.getElementById("brokerStatus").textContent=error.message;
+}finally{
+button.disabled=false;
+button.textContent="🔄 Refresh Broker Status";
+}
+}
 
-const button = document.getElementById("refreshBrokerBtn");
+// NEW STOCK SEARCH
+async function searchStock(){
+const input=document.getElementById("searchSymbol");
+const output=document.getElementById("stockSearchResult");
+const button=document.getElementById("searchBtn");
+const symbol=input.value.trim().toUpperCase();
 
-const angel = document.getElementById("angelStatus");
-const upstox = document.getElementById("upstoxStatus");
+if(!/^[A-Z0-9&.-]{1,30}$/.test(symbol)){
+output.textContent="Please enter a valid stock symbol.";
+return;
+}
 
-button.disabled = true;
-button.textContent = "⏳ Checking...";
-
-angel.textContent = "Checking...";
-upstox.textContent = "Checking...";
+button.disabled=true;
+button.textContent="⏳ Fetching data...";
+output.textContent="Connecting to BharatStock...";
 
 try{
+const response=await fetch("/api/market/"+encodeURIComponent(symbol));
+const data=await response.json();
 
-const response = await fetch("/api/brokers/status");
-
-const result = await response.json();
-
-if(!response.ok || !result.success){
-throw new Error("Broker status request failed");
+if(!response.ok||!data.success){
+throw new Error(data.error||"Stock data request failed");
 }
 
-const angelData = result.brokers.find(
-item => item.broker === "Angel One"
-);
+output.innerHTML="";
 
-const upstoxData = result.brokers.find(
-item => item.broker === "Upstox"
-);
-
-if(angelData){
-angel.textContent = angelData.configured
-? "Credentials configured"
-: "Not Configured";
-
-angel.className = angelData.configured
-? "connected"
-: "not-configured";
+function addResult(label,value){
+const p=document.createElement("p");
+p.textContent=label+": "+(value===null||value===undefined?"N/A":value);
+output.appendChild(p);
 }
 
-if(upstoxData){
-upstox.textContent = upstoxData.configured
-? "Credentials configured"
-: "Not Configured";
+const heading=document.createElement("h3");
+heading.textContent=data.symbol+" · "+data.exchange;
+output.appendChild(heading);
 
-upstox.className = upstoxData.configured
-? "connected"
-: "not-configured";
-}
+const price=document.createElement("div");
+price.className="stock-price";
+price.textContent="₹"+data.price;
+output.appendChild(price);
 
-updateSelectedBroker();
+addResult("Trade Date",data.tradeDate);
+addResult("Data Type",data.dataType);
+addResult("Candles Received",data.candlesReceived);
+
+const indicators=data.indicators||{};
+const macd=indicators.MACD||{};
+
+addResult("RSI 14",indicators.RSI14);
+addResult("EMA 9",indicators.EMA9);
+addResult("EMA 20",indicators.EMA20);
+addResult("EMA 50",indicators.EMA50);
+addResult("EMA 200",indicators.EMA200);
+addResult("MACD",macd.macd);
+addResult("MACD Signal",macd.signal);
+addResult("MACD Histogram",macd.histogram);
+addResult("Educational Signal",data.signal);
+addResult("Reason",data.reason);
+addResult("Live Data",data.liveData?"Yes":"No");
+
+const disclaimer=document.createElement("p");
+disclaimer.className="small";
+disclaimer.textContent=data.disclaimer||"Historical EOD data only. Not a trade recommendation.";
+output.appendChild(disclaimer);
+
+// Fill manual AI analysis inputs with fetched values
+document.getElementById("symbol").value=data.symbol;
+document.getElementById("market").value="NSE";
+document.getElementById("price").value=data.price??"";
+document.getElementById("rsi").value=indicators.RSI14??"";
+document.getElementById("ema9").value=indicators.EMA9??"";
+document.getElementById("ema20").value=indicators.EMA20??"";
+document.getElementById("ema50").value=indicators.EMA50??"";
+document.getElementById("ema200").value=indicators.EMA200??"";
+
+const histogram=Number(macd.histogram);
+document.getElementById("macd").value=
+Number.isFinite(histogram)?(histogram>0?"Bullish":histogram<0?"Bearish":"Neutral"):"";
 
 }catch(error){
-
-angel.textContent = "Connection Error";
-upstox.textContent = "Connection Error";
-
-angel.className = "error-status";
-upstox.className = "error-status";
-
-document.getElementById("brokerStatus").textContent =
-"Unable to load broker status: " + error.message;
-
+output.textContent="ERROR: "+error.message;
 }finally{
-
-button.disabled = false;
-button.textContent = "🔄 Refresh Broker Status";
-
+button.disabled=false;
+button.textContent="📊 SEARCH & ANALYZE";
 }
 }
 
 // TEST INDICATORS
 async function testIndicators(){
-
-const button = document.getElementById("testIndicatorsBtn");
-const output = document.getElementById("indicatorResult");
-
-const candles = [];
-
-for(let i=0;i<220;i++){
-candles.push(100+i*0.5+Math.sin(i/5)*3);
-}
-
-button.disabled = true;
-button.textContent = "⏳ Testing...";
-output.textContent = "Calculating indicators...";
-
+const button=document.getElementById("testIndicatorsBtn");
+const output=document.getElementById("indicatorResult");
+const candles=[];
+for(let i=0;i<220;i++)candles.push(100+i*0.5+Math.sin(i/5)*3);
+button.disabled=true;
+button.textContent="⏳ Testing...";
+output.textContent="Calculating indicators...";
 try{
-
-const response = await fetch("/api/indicators",{
+const response=await fetch("/api/indicators",{
 method:"POST",
 headers:{"Content-Type":"application/json"},
 body:JSON.stringify({candles})
 });
-
-const result = await response.json();
-
-if(!response.ok){
-throw new Error(result.error || "Indicator test failed");
-}
-
-output.textContent = JSON.stringify(result,null,2);
-
+const result=await response.json();
+if(!response.ok)throw new Error(result.error||"Indicator test failed");
+output.textContent=JSON.stringify(result,null,2);
 }catch(error){
-
-output.textContent = "ERROR: " + error.message;
-
+output.textContent="ERROR: "+error.message;
 }finally{
-
-button.disabled = false;
-button.textContent = "🧪 Test Indicators";
-
+button.disabled=false;
+button.textContent="🧪 Test Indicators";
 }
 }
 
-// AI STOCK ANALYSIS
+// GEMINI AI STOCK ANALYSIS
 async function analyzeStock(){
+const button=document.getElementById("analyzeBtn");
+const symbol=document.getElementById("symbol").value.trim();
+if(!symbol){alert("Please enter stock symbol.");return;}
+button.disabled=true;
+button.textContent="⏳ AI Analyzing...";
+document.getElementById("signal").textContent="Loading...";
+document.getElementById("analysis").textContent="Please wait...";
 
-const button = document.getElementById("analyzeBtn");
-const symbol = document.getElementById("symbol").value.trim();
-
-if(!symbol){
-alert("Please enter stock symbol.");
-return;
-}
-
-button.disabled = true;
-button.textContent = "⏳ AI Analyzing...";
-
-document.getElementById("signal").textContent = "Loading...";
-document.getElementById("analysis").textContent = "Please wait...";
-
-const data = {
+const data={
 market:document.getElementById("market").value,
 symbol:symbol,
 price:document.getElementById("price").value,
@@ -370,194 +361,132 @@ extra:document.getElementById("extra").value
 };
 
 try{
-
-const response = await fetch("/api/analyze",{
+const response=await fetch("/api/analyze",{
 method:"POST",
 headers:{"Content-Type":"application/json"},
 body:JSON.stringify(data)
 });
-
-const result = await response.json();
-
-if(!response.ok){
-throw new Error(result.error || "Analysis failed");
-}
-
-document.getElementById("signal").textContent = result.signal || "REVIEW";
-document.getElementById("entry").textContent = result.entry ?? "--";
-document.getElementById("target").textContent = result.target ?? "--";
-document.getElementById("stopLoss").textContent = result.stopLoss ?? "--";
-document.getElementById("analysis").textContent = result.analysis || "Analysis unavailable";
-
+const result=await response.json();
+if(!response.ok)throw new Error(result.error||"Analysis failed");
+document.getElementById("signal").textContent=result.signal||"REVIEW";
+document.getElementById("entry").textContent=result.entry??"--";
+document.getElementById("target").textContent=result.target??"--";
+document.getElementById("stopLoss").textContent=result.stopLoss??"--";
+document.getElementById("analysis").textContent=result.analysis||"Analysis unavailable";
 }catch(error){
-
-document.getElementById("signal").textContent = "ERROR";
-document.getElementById("analysis").textContent = error.message;
-
+document.getElementById("signal").textContent="ERROR";
+document.getElementById("analysis").textContent=error.message;
 }finally{
-
-button.disabled = false;
-button.textContent = "🧠 Analyze Stock";
-
+button.disabled=false;
+button.textContent="🧠 Analyze Stock";
 }
 }
 
 // AI CHAT
 async function sendMessage(){
-
-const input = document.getElementById("chatInput");
-const button = document.getElementById("sendBtn");
-const message = input.value.trim();
-
+const input=document.getElementById("chatInput");
+const button=document.getElementById("sendBtn");
+const message=input.value.trim();
 if(!message)return;
-
 addMessage(message,"user");
-input.value = "";
-
-button.disabled = true;
-button.textContent = "Thinking...";
-
+input.value="";
+button.disabled=true;
+button.textContent="Thinking...";
 try{
-
-const response = await fetch("/api/chat",{
+const response=await fetch("/api/chat",{
 method:"POST",
 headers:{"Content-Type":"application/json"},
 body:JSON.stringify({message})
 });
-
-const result = await response.json();
-
-if(!response.ok){
-throw new Error(result.error || "Chat failed");
-}
-
-addMessage(result.reply || "No response received.","ai");
-
+const result=await response.json();
+if(!response.ok)throw new Error(result.error||"Chat failed");
+addMessage(result.reply||"No response received.","ai");
 }catch(error){
-
-addMessage("Error: " + error.message,"ai");
-
+addMessage("Error: "+error.message,"ai");
 }finally{
-
-button.disabled = false;
-button.textContent = "Send ➤";
-
+button.disabled=false;
+button.textContent="Send ➤";
 }
 }
 
 function addMessage(message,type){
-
-const chatBox = document.getElementById("chatBox");
-const div = document.createElement("div");
-
-div.className = "message " + type;
-div.textContent = message;
-
+const chatBox=document.getElementById("chatBox");
+const div=document.createElement("div");
+div.className="message "+type;
+div.textContent=message;
 chatBox.appendChild(div);
-chatBox.scrollTop = chatBox.scrollHeight;
-
+chatBox.scrollTop=chatBox.scrollHeight;
 }
 
 // READ ANALYSIS
 function readAnalysis(){
-
-const text = document.getElementById("analysis").textContent;
-
-if(!text || text === "Your AI analysis will appear here."){
+const text=document.getElementById("analysis").textContent;
+if(!text||text==="Your AI analysis will appear here."){
 alert("First analyze a stock.");
 return;
 }
-
-const speech = new SpeechSynthesisUtterance(text);
-
-speech.lang = "hi-IN";
-speech.rate = 0.95;
-
+const speech=new SpeechSynthesisUtterance(text);
+speech.lang="hi-IN";
+speech.rate=0.95;
 window.speechSynthesis.cancel();
 window.speechSynthesis.speak(speech);
-
 }
 
 // VOICE CHAT
 function startVoice(){
-
-const SpeechRecognition =
-window.SpeechRecognition || window.webkitSpeechRecognition;
-
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!SpeechRecognition){
 alert("Voice recognition is not supported in this browser.");
 return;
 }
-
-const recognition = new SpeechRecognition();
-
-recognition.lang = "hi-IN";
-recognition.interimResults = false;
-
-document.getElementById("voiceStatus").textContent = "Listening...";
-
-recognition.onresult = event => {
-
-document.getElementById("chatInput").value =
-event.results[0][0].transcript;
-
-document.getElementById("voiceStatus").textContent =
-"Voice captured. Sending...";
-
+const recognition=new SpeechRecognition();
+recognition.lang="hi-IN";
+recognition.interimResults=false;
+document.getElementById("voiceStatus").textContent="Listening...";
+recognition.onresult=event=>{
+document.getElementById("chatInput").value=event.results[0][0].transcript;
+document.getElementById("voiceStatus").textContent="Voice captured. Sending...";
 sendMessage();
-
 };
-
-recognition.onerror = () => {
-
-document.getElementById("voiceStatus").textContent =
-"Voice recognition failed. Try again.";
-
+recognition.onerror=()=>{
+document.getElementById("voiceStatus").textContent="Voice recognition failed. Try again.";
 };
-
-recognition.onend = () => {
-
-document.getElementById("voiceStatus").textContent = "";
-
+recognition.onend=()=>{
+document.getElementById("voiceStatus").textContent="";
 };
-
 recognition.start();
-
 }
 
-// AUTOMATIC STATUS CHECK WHEN PAGE OPENS
+// TEST SIGNAL API
+async function testSignal(){
+const button=document.getElementById("testSignalBtn");
+const output=document.getElementById("signalResult");
+button.disabled=true;
+button.textContent="⏳ Testing...";
+output.textContent="Testing signal API...";
+try{
+const response=await fetch("/api/signal",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+symbol:"TEST",
+candles:Array.from({length:120},(_,i)=>100+i)
+})
+});
+const data=await response.json();
+if(!response.ok)throw new Error(data.error||"Signal test failed");
+output.textContent=JSON.stringify(data,null,2);
+}catch(error){
+output.textContent="ERROR: "+error.message;
+}finally{
+button.disabled=false;
+button.textContent="TEST SIGNAL API";
+}
+}
+
+// AUTOMATIC BROKER STATUS CHECK
 loadBrokerStatus();
 
 </script>
-
 </body>
-<div style="padding:15px;background:#111827;color:white;border-radius:12px;margin:15px 0;">
-  <h3>🧪 Test Signal</h3>
-  <button onclick="testSignal()" style="padding:12px;background:#16a34a;color:white;border:0;border-radius:8px;">
-    TEST API
-  </button>
-  <pre id="signalResult" style="white-space:pre-wrap;"></pre>
-</div>
-
-<script>
-async function testSignal() {
-  const result = document.getElementById("signalResult");
-  result.textContent = "Testing...";
-
-  try {
-    const response = await fetch("/api/signal", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({
-        symbol: "TEST",
-        candles: Array.from({length:120}, (_, i) => 100 + i)
-      })
-    });
-
-    const data = await response.json();
-    result.textContent = JSON.stringify(data, null, 2);
-  } catch (error) {
-    result.textContent = "Error: " + error.message;
-  }
-}
-</script>
+</html>
