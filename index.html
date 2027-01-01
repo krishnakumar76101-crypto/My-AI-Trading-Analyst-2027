@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -14,6 +15,7 @@ header h1{color:#36a3ff;font-size:25px}
 header p{color:#9eacc3}
 .card{background:#111c30;border:1px solid #263b5c;border-radius:14px;padding:18px;margin-bottom:15px}
 h2{font-size:19px;color:#55b5ff;margin-top:0}
+h3{color:#55b5ff}
 label{display:block;margin-top:13px;margin-bottom:7px;color:#c8d6eb}
 input,select,textarea{width:100%;padding:13px;background:#081426;color:white;border:1px solid #385477;border-radius:8px;font-size:15px}
 textarea{min-height:85px;resize:vertical}
@@ -24,7 +26,7 @@ button:disabled{opacity:.6;cursor:wait}
 .result{background:#081426;padding:13px;border-radius:9px;border:1px solid #263b5c;margin-top:12px;overflow-wrap:anywhere}
 .result strong{display:block;color:#8fa9c8;font-size:13px;margin-bottom:7px}
 #signal{font-size:22px;color:#ffce62;font-weight:bold}
-#analysis{white-space:pre-wrap;line-height:1.6}
+#analysis,#autoAIReport{white-space:pre-wrap;line-height:1.7}
 .chat-box{height:240px;overflow-y:auto;background:#081426;padding:12px;border-radius:9px;line-height:1.5}
 .message{padding:10px;border-radius:8px;margin-bottom:9px;background:#172a45;white-space:pre-wrap}
 .user{background:#123c67}
@@ -38,6 +40,8 @@ footer{text-align:center;color:#8b9bb2;font-size:12px;padding:15px}
 .not-configured{color:#ffce62}
 .error-status{color:#ff8585}
 .stock-price{font-size:27px;color:#7ee7b0;font-weight:bold;margin:10px 0}
+.ai-report{border:1px solid #246b9e;background:#0a1b30;padding:15px;border-radius:10px;margin-top:15px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.ai-label{color:#7ee7b0;font-weight:bold}
 @media(max-width:520px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -74,14 +78,21 @@ footer{text-align:center;color:#8b9bb2;font-size:12px;padding:15px}
 <p class="small">Status checks server-side credential configuration only. It does not confirm authentication or live market data. No real orders are placed.</p>
 </section>
 
-<!-- NEW NSE STOCK SEARCH -->
 <section class="card">
 <h2>🔎 NSE Stock Search & Analysis</h2>
-<p class="small">Search a stock symbol to fetch historical market data from BharatStock.</p>
+<p class="small">Search a stock to fetch historical NSE data and automatically generate a Gemini AI report.</p>
 <label>NSE Stock Symbol</label>
 <input id="searchSymbol" placeholder="Example: RELIANCE, TCS, INFY">
 <button class="full" id="searchBtn" onclick="searchStock()">📊 SEARCH & ANALYZE</button>
+
 <div id="stockSearchResult" class="result">Enter a stock symbol to begin.</div>
+
+<div class="ai-report">
+<div class="ai-label">🤖 AUTOMATIC GEMINI AI REPORT</div>
+<div id="autoAIStatus" class="small">Waiting for stock search...</div>
+<div id="autoAIReport">Your automatic AI report will appear here.</div>
+<button class="full" onclick="readAutoAIReport()">🔊 Read AI Report</button>
+</div>
 </section>
 
 <section class="card">
@@ -183,7 +194,7 @@ No real orders are placed. Stock market investments involve risk.
 <script>
 
 // BROKER STATUS
-const broker = document.getElementById("broker");
+const broker=document.getElementById("broker");
 broker.addEventListener("change",updateSelectedBroker);
 
 function updateSelectedBroker(){
@@ -196,21 +207,28 @@ const angel=document.getElementById("angelStatus");
 const upstox=document.getElementById("upstoxStatus");
 button.disabled=true;
 button.textContent="⏳ Checking...";
+
 try{
 const response=await fetch("/api/brokers/status");
 const result=await response.json();
+
 if(!response.ok||!result.success)throw new Error("Broker status request failed");
+
 const angelData=result.brokers.find(item=>item.broker==="Angel One");
 const upstoxData=result.brokers.find(item=>item.broker==="Upstox");
+
 if(angelData){
 angel.textContent=angelData.configured?"Credentials configured":"Not Configured";
 angel.className=angelData.configured?"connected":"not-configured";
 }
+
 if(upstoxData){
 upstox.textContent=upstoxData.configured?"Credentials configured":"Not Configured";
 upstox.className=upstoxData.configured?"connected":"not-configured";
 }
+
 updateSelectedBroker();
+
 }catch(error){
 angel.textContent="Connection Error";
 upstox.textContent="Connection Error";
@@ -223,11 +241,14 @@ button.textContent="🔄 Refresh Broker Status";
 }
 }
 
-// NEW STOCK SEARCH
+// STOCK SEARCH + AUTOMATIC GEMINI REPORT
 async function searchStock(){
 const input=document.getElementById("searchSymbol");
 const output=document.getElementById("stockSearchResult");
+const aiStatus=document.getElementById("autoAIStatus");
+const aiReport=document.getElementById("autoAIReport");
 const button=document.getElementById("searchBtn");
+
 const symbol=input.value.trim().toUpperCase();
 
 if(!/^[A-Z0-9&.-]{1,30}$/.test(symbol)){
@@ -238,6 +259,8 @@ return;
 button.disabled=true;
 button.textContent="⏳ Fetching data...";
 output.textContent="Connecting to BharatStock...";
+aiStatus.textContent="Waiting for Gemini AI...";
+aiReport.textContent="Generating automatic AI analysis. Please wait...";
 
 try{
 const response=await fetch("/api/market/"+encodeURIComponent(symbol));
@@ -288,7 +311,16 @@ disclaimer.className="small";
 disclaimer.textContent=data.disclaimer||"Historical EOD data only. Not a trade recommendation.";
 output.appendChild(disclaimer);
 
-// Fill manual AI analysis inputs with fetched values
+// AUTOMATIC GEMINI REPORT DISPLAY
+if(data.aiAnalysisStatus==="success"&&data.aiAnalysis){
+aiStatus.textContent="✅ Gemini AI Analysis Completed";
+aiReport.textContent=data.aiAnalysis;
+}else{
+aiStatus.textContent="⚠️ AI Analysis Unavailable";
+aiReport.textContent=data.aiAnalysis||"Gemini AI report could not be generated. Please try again.";
+}
+
+// Fill manual analysis fields
 document.getElementById("symbol").value=data.symbol;
 document.getElementById("market").value="NSE";
 document.getElementById("price").value=data.price??"";
@@ -304,10 +336,28 @@ Number.isFinite(histogram)?(histogram>0?"Bullish":histogram<0?"Bearish":"Neutral
 
 }catch(error){
 output.textContent="ERROR: "+error.message;
+aiStatus.textContent="AI report not available";
+aiReport.textContent="Search failed. Please check the stock symbol and try again.";
 }finally{
 button.disabled=false;
 button.textContent="📊 SEARCH & ANALYZE";
 }
+}
+
+// READ AUTOMATIC AI REPORT
+function readAutoAIReport(){
+const text=document.getElementById("autoAIReport").textContent;
+
+if(!text||text==="Your automatic AI report will appear here."){
+alert("First search a stock.");
+return;
+}
+
+const speech=new SpeechSynthesisUtterance(text);
+speech.lang="hi-IN";
+speech.rate=0.95;
+window.speechSynthesis.cancel();
+window.speechSynthesis.speak(speech);
 }
 
 // TEST INDICATORS
@@ -315,19 +365,27 @@ async function testIndicators(){
 const button=document.getElementById("testIndicatorsBtn");
 const output=document.getElementById("indicatorResult");
 const candles=[];
-for(let i=0;i<220;i++)candles.push(100+i*0.5+Math.sin(i/5)*3);
+
+for(let i=0;i<220;i++){
+candles.push(100+i*0.5+Math.sin(i/5)*3);
+}
+
 button.disabled=true;
 button.textContent="⏳ Testing...";
 output.textContent="Calculating indicators...";
+
 try{
 const response=await fetch("/api/indicators",{
 method:"POST",
 headers:{"Content-Type":"application/json"},
 body:JSON.stringify({candles})
 });
+
 const result=await response.json();
 if(!response.ok)throw new Error(result.error||"Indicator test failed");
+
 output.textContent=JSON.stringify(result,null,2);
+
 }catch(error){
 output.textContent="ERROR: "+error.message;
 }finally{
@@ -336,11 +394,16 @@ button.textContent="🧪 Test Indicators";
 }
 }
 
-// GEMINI AI STOCK ANALYSIS
+// MANUAL GEMINI AI ANALYSIS
 async function analyzeStock(){
 const button=document.getElementById("analyzeBtn");
 const symbol=document.getElementById("symbol").value.trim();
-if(!symbol){alert("Please enter stock symbol.");return;}
+
+if(!symbol){
+alert("Please enter stock symbol.");
+return;
+}
+
 button.disabled=true;
 button.textContent="⏳ AI Analyzing...";
 document.getElementById("signal").textContent="Loading...";
@@ -366,13 +429,16 @@ method:"POST",
 headers:{"Content-Type":"application/json"},
 body:JSON.stringify(data)
 });
+
 const result=await response.json();
 if(!response.ok)throw new Error(result.error||"Analysis failed");
+
 document.getElementById("signal").textContent=result.signal||"REVIEW";
 document.getElementById("entry").textContent=result.entry??"--";
 document.getElementById("target").textContent=result.target??"--";
 document.getElementById("stopLoss").textContent=result.stopLoss??"--";
 document.getElementById("analysis").textContent=result.analysis||"Analysis unavailable";
+
 }catch(error){
 document.getElementById("signal").textContent="ERROR";
 document.getElementById("analysis").textContent=error.message;
@@ -387,20 +453,26 @@ async function sendMessage(){
 const input=document.getElementById("chatInput");
 const button=document.getElementById("sendBtn");
 const message=input.value.trim();
+
 if(!message)return;
+
 addMessage(message,"user");
 input.value="";
 button.disabled=true;
 button.textContent="Thinking...";
+
 try{
 const response=await fetch("/api/chat",{
 method:"POST",
 headers:{"Content-Type":"application/json"},
 body:JSON.stringify({message})
 });
+
 const result=await response.json();
 if(!response.ok)throw new Error(result.error||"Chat failed");
+
 addMessage(result.reply||"No response received.","ai");
+
 }catch(error){
 addMessage("Error: "+error.message,"ai");
 }finally{
@@ -412,19 +484,22 @@ button.textContent="Send ➤";
 function addMessage(message,type){
 const chatBox=document.getElementById("chatBox");
 const div=document.createElement("div");
+
 div.className="message "+type;
 div.textContent=message;
 chatBox.appendChild(div);
 chatBox.scrollTop=chatBox.scrollHeight;
 }
 
-// READ ANALYSIS
+// READ MANUAL ANALYSIS
 function readAnalysis(){
 const text=document.getElementById("analysis").textContent;
+
 if(!text||text==="Your AI analysis will appear here."){
 alert("First analyze a stock.");
 return;
 }
+
 const speech=new SpeechSynthesisUtterance(text);
 speech.lang="hi-IN";
 speech.rate=0.95;
@@ -435,25 +510,32 @@ window.speechSynthesis.speak(speech);
 // VOICE CHAT
 function startVoice(){
 const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+
 if(!SpeechRecognition){
 alert("Voice recognition is not supported in this browser.");
 return;
 }
+
 const recognition=new SpeechRecognition();
 recognition.lang="hi-IN";
 recognition.interimResults=false;
+
 document.getElementById("voiceStatus").textContent="Listening...";
+
 recognition.onresult=event=>{
 document.getElementById("chatInput").value=event.results[0][0].transcript;
 document.getElementById("voiceStatus").textContent="Voice captured. Sending...";
 sendMessage();
 };
+
 recognition.onerror=()=>{
 document.getElementById("voiceStatus").textContent="Voice recognition failed. Try again.";
 };
+
 recognition.onend=()=>{
 document.getElementById("voiceStatus").textContent="";
 };
+
 recognition.start();
 }
 
@@ -461,9 +543,11 @@ recognition.start();
 async function testSignal(){
 const button=document.getElementById("testSignalBtn");
 const output=document.getElementById("signalResult");
+
 button.disabled=true;
 button.textContent="⏳ Testing...";
 output.textContent="Testing signal API...";
+
 try{
 const response=await fetch("/api/signal",{
 method:"POST",
@@ -473,9 +557,12 @@ symbol:"TEST",
 candles:Array.from({length:120},(_,i)=>100+i)
 })
 });
+
 const data=await response.json();
 if(!response.ok)throw new Error(data.error||"Signal test failed");
+
 output.textContent=JSON.stringify(data,null,2);
+
 }catch(error){
 output.textContent="ERROR: "+error.message;
 }finally{
@@ -484,7 +571,7 @@ button.textContent="TEST SIGNAL API";
 }
 }
 
-// AUTOMATIC BROKER STATUS CHECK
+// AUTOMATIC BROKER STATUS
 loadBrokerStatus();
 
 </script>
