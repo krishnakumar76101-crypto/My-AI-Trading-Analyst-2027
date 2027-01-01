@@ -1,4 +1,3 @@
-
 import express from "express";
 import { GoogleGenAI } from "@google/genai";
 import path from "path";
@@ -81,9 +80,7 @@ function calculateEMA(values, period) {
 
   if (!series.length) return null;
 
-  const result = series[series.length - 1];
-
-  return Number(result.toFixed(2));
+  return Number(series[series.length - 1].toFixed(2));
 }
 
 // ===============================
@@ -259,6 +256,129 @@ function calculateSignal(indicators, price) {
 }
 
 // ===============================
+// ADVANCED ANALYSIS ENGINE
+// ===============================
+
+function calculateAdvancedPlan(rows, indicators, price, signal) {
+  const recent = rows.slice(-20);
+
+  const highs = recent
+    .map(r => Number(r.high))
+    .filter(v => Number.isFinite(v) && v > 0);
+
+  const lows = recent
+    .map(r => Number(r.low))
+    .filter(v => Number.isFinite(v) && v > 0);
+
+  const support = lows.length ? Math.min(...lows) : null;
+  const resistance = highs.length ? Math.max(...highs) : null;
+
+  // ATR calculation
+  const trueRanges = [];
+
+  for (let i = Math.max(1, rows.length - 15); i < rows.length; i++) {
+    const row = rows[i];
+    const previousClose = Number(rows[i - 1].close);
+
+    const high = Number(row.high);
+    const low = Number(row.low);
+
+    if (
+      !Number.isFinite(high) ||
+      !Number.isFinite(low) ||
+      !Number.isFinite(previousClose) ||
+      high <= 0 ||
+      low <= 0
+    ) continue;
+
+    trueRanges.push(
+      Math.max(
+        high - low,
+        Math.abs(high - previousClose),
+        Math.abs(low - previousClose)
+      )
+    );
+  }
+
+  const atr = trueRanges.length
+    ? trueRanges.reduce((a, b) => a + b, 0) / trueRanges.length
+    : null;
+
+  // Technical alignment score
+  let score = 0;
+
+  if (indicators.EMA20 !== null) {
+    score += price > indicators.EMA20 ? 1 : -1;
+  }
+
+  if (indicators.EMA50 !== null && indicators.EMA20 !== null) {
+    score += indicators.EMA20 > indicators.EMA50 ? 1 : -1;
+  }
+
+  if (indicators.macdHistogram !== null) {
+    score += indicators.macdHistogram > 0 ? 1 : -1;
+  }
+
+  if (indicators.RSI14 !== null) {
+    if (indicators.RSI14 > 50 && indicators.RSI14 < 70) {
+      score++;
+    } else if (indicators.RSI14 < 50 && indicators.RSI14 > 30) {
+      score--;
+    }
+  }
+
+  const confidenceScore = Math.min(
+    90,
+    50 + Math.abs(score) * 10
+  );
+
+  let entryPrice = null;
+  let stopLoss = null;
+  let target1 = null;
+  let target2 = null;
+  let riskRewardRatio = null;
+
+  if (
+    atr !== null &&
+    atr > 0 &&
+    (signal === "BUY" || signal === "SELL")
+  ) {
+    entryPrice = Number(price.toFixed(2));
+
+    if (signal === "BUY") {
+      stopLoss = Number((price - 1.5 * atr).toFixed(2));
+      target1 = Number((price + 1.5 * atr).toFixed(2));
+      target2 = Number((price + 3 * atr).toFixed(2));
+    } else {
+      stopLoss = Number((price + 1.5 * atr).toFixed(2));
+      target1 = Number((price - 1.5 * atr).toFixed(2));
+      target2 = Number((price - 3 * atr).toFixed(2));
+    }
+
+    riskRewardRatio = "1:1 / 1:2";
+  }
+
+  return {
+    confidenceScore,
+    confidenceType: "Technical alignment score, not probability",
+    support: support !== null ? Number(support.toFixed(2)) : null,
+    resistance: resistance !== null ? Number(resistance.toFixed(2)) : null,
+    entryPrice,
+    stopLoss,
+    target1,
+    target2,
+    riskRewardRatio,
+    atr: atr !== null ? Number(atr.toFixed(2)) : null,
+    planStatus:
+      entryPrice !== null
+        ? `EDUCATIONAL ${signal} SETUP`
+        : "NO TRADE SETUP",
+    disclaimer:
+      "Estimated levels using historical data. Not a guaranteed trading signal."
+  };
+}
+
+// ===============================
 // GEMINI AI REPORT
 // ===============================
 
@@ -286,9 +406,10 @@ Instructions:
 6. Never invent prices or news.
 7. Never guarantee profits.
 8. Never claim to execute trades.
-9. Never invent entry, target or stop-loss.
+9. Use only the supplied advanced plan levels.
 10. Explain disagreements between indicators.
-11. Treat signals as educational only.
+11. Explain that confidence score is technical alignment, not probability.
+12. Treat signals as educational only.
 
 Return a detailed report.
 `;
@@ -348,11 +469,14 @@ app.get("/api/health", (req, res) => {
     macdSignalLine: true,
     macdHistogram: true,
     signalEngine: true,
+    advancedAnalysisEngine: true,
+    supportResistance: true,
+    atrRiskEngine: true,
     automaticAIAnalysis: true,
     chartCandles: true,
     brokerRoutes: true,
     service: "AI Stock Analyst 2027",
-    version: "5.0"
+    version: "6.0"
   });
 });
 
@@ -511,10 +635,15 @@ app.get("/api/market/:symbol", async (req, res) => {
     }));
 
     const indicators = calculateIndicators(candles);
-
     const price = candles[candles.length - 1].close;
-
     const result = calculateSignal(indicators, price);
+
+    const advancedPlan = calculateAdvancedPlan(
+      rows,
+      indicators,
+      price,
+      result.signal
+    );
 
     const tradeDate = rows[rows.length - 1].trade_date;
 
@@ -568,7 +697,8 @@ app.get("/api/market/:symbol", async (req, res) => {
       candlesReceived: candles.length,
       signal: result.signal,
       reason: result.reason,
-      indicators
+      indicators,
+      advancedPlan
     };
 
     const aiResult = await generateAIAnalysis(stockData);
@@ -577,15 +707,12 @@ app.get("/api/market/:symbol", async (req, res) => {
       success: true,
       source: "BharatStock",
       ...stockData,
-
       chartDataAvailable: chartCandles.length > 0,
       chartCandles,
-
       emaDebug,
-
+      advancedPlan,
       aiAnalysisStatus: aiResult.status,
       aiAnalysis: aiResult.report,
-
       disclaimer:
         "Historical end-of-day data. Educational analysis only."
     });
@@ -706,70 +833,52 @@ Return valid JSON:
   } catch (error) {
     console.error("Analysis error:", error.message);
 
-    res.status(500).json({
-      error: "Stock analysis failed."
+    res.status(500).js
+        res.status(500).json({
+      success: false,
+      error: "Analysis failed",
+      details: error.message
     });
   }
 });
-
-// ===============================
-// AI CHAT
-// ===============================
 
 app.post("/api/chat", async (req, res) => {
   try {
     if (!ai) {
       return res.status(503).json({
-        error: "Gemini API key is missing."
+        success: false,
+        error: "Gemini AI is not configured"
       });
     }
 
-    const message = req.body?.message;
+    const message = String(req.body.message || "").trim();
 
-    if (
-      typeof message !== "string" ||
-      !message.trim() ||
-      message.length > 3000
-    ) {
+    if (!message) {
       return res.status(400).json({
-        error: "Enter a message up to 3000 characters."
+        success: false,
+        error: "Message is required"
       });
     }
 
     const response = await ai.models.generateContent({
-      model,
-      contents: `
-You are AI Stock Analyst 2027.
-Explain Indian stock markets, NSE, BSE, RSI, EMA,
-MACD, trading psychology and risk management.
-Use simple Hindi/Hinglish.
-Never guarantee profits.
-Never pretend to have live data.
-Never claim to execute trades.
-
-User question: ${message.trim()}
-`,
-      config: {
-        temperature: 0.5
-      }
+      model: GEMINI_MODEL,
+      contents: message
     });
 
     res.json({
-      reply: response.text || "Please try again."
+      success: true,
+      reply: response.text || "No response from AI"
     });
-
   } catch (error) {
     console.error("Chat error:", error.message);
 
     res.status(500).json({
-      error: "AI chat failed."
+      success: false,
+      error: "Chat failed",
+      details: error.message
     });
   }
 });
-
-// ===============================
-// START SERVER
-// ===============================
 
 app.listen(PORT, () => {
   console.log("AI Stock Analyst running on port " + PORT);
