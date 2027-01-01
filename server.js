@@ -21,19 +21,55 @@ const ai = apiKey ? new GoogleGenAI({ apiKey }) : null;
 const bharatStockKey = process.env.BHARATSTOCK_API_KEY;
 const bharatStockBase = "https://bharatstockapi.com";
 
+// ===============================
+// DATA VALIDATION
+// ===============================
+
+function getCloses(candles) {
+  if (!Array.isArray(candles)) {
+    throw new Error("Candles must be an array.");
+  }
+
+  if (candles.length > 2000) {
+    throw new Error("Maximum 2000 candles allowed.");
+  }
+
+  const closes = candles.map(item =>
+    typeof item === "number" ? item : Number(item?.close)
+  );
+
+  if (
+    closes.length < 2 ||
+    closes.some(v => !Number.isFinite(v) || v <= 0)
+  ) {
+    throw new Error("Invalid closing prices.");
+  }
+
+  return closes;
+}
+
+// ===============================
 // EMA SERIES
+// ===============================
+
 function emaSeries(values, period) {
-  if (values.length < period) return [];
+  if (!Array.isArray(values) || values.length < period) {
+    return [];
+  }
 
   const multiplier = 2 / (period + 1);
-  let ema = values.slice(0, period)
-    .reduce((a, b) => a + b, 0) / period;
+
+  let ema = values
+    .slice(0, period)
+    .reduce((sum, value) => sum + value, 0) / period;
 
   const result = Array(period - 1).fill(null);
   result.push(ema);
 
   for (let i = period; i < values.length; i++) {
-    ema = (values[i] - ema) * multiplier + ema * (1 - multiplier);
+    ema = values[i] * multiplier +
+      ema * (1 - multiplier);
+
     result.push(ema);
   }
 
@@ -42,12 +78,18 @@ function emaSeries(values, period) {
 
 function calculateEMA(values, period) {
   const series = emaSeries(values, period);
+
   if (!series.length) return null;
 
-  return Number(series[series.length - 1].toFixed(2));
+  const result = series[series.length - 1];
+
+  return Number(result.toFixed(2));
 }
 
+// ===============================
 // RSI WILDER
+// ===============================
+
 function calculateRSI(values, period = 14) {
   if (values.length <= period) return null;
 
@@ -56,6 +98,7 @@ function calculateRSI(values, period = 14) {
 
   for (let i = 1; i <= period; i++) {
     const change = values[i] - values[i - 1];
+
     gains += Math.max(change, 0);
     losses += Math.max(-change, 0);
   }
@@ -73,13 +116,19 @@ function calculateRSI(values, period = 14) {
       (avgLoss * (period - 1) + Math.max(-change, 0)) / period;
   }
 
-  if (avgLoss === 0) return avgGain === 0 ? 50 : 100;
+  if (avgLoss === 0) {
+    return avgGain === 0 ? 50 : 100;
+  }
 
   const rs = avgGain / avgLoss;
+
   return Number((100 - 100 / (1 + rs)).toFixed(2));
 }
 
+// ===============================
 // MACD 12,26,9
+// ===============================
+
 function calculateMACD(values) {
   const fast = emaSeries(values, 12);
   const slow = emaSeries(values, 26);
@@ -111,31 +160,10 @@ function calculateMACD(values) {
   };
 }
 
-// INPUT VALIDATION
-function getCloses(candles) {
-  if (!Array.isArray(candles)) {
-    throw new Error("Candles must be an array.");
-  }
+// ===============================
+// TECHNICAL INDICATORS
+// ===============================
 
-  if (candles.length > 2000) {
-    throw new Error("Maximum 2000 candles allowed.");
-  }
-
-  const closes = candles.map(item =>
-    typeof item === "number" ? item : Number(item?.close)
-  );
-
-  if (
-    closes.length < 2 ||
-    closes.some(v => !Number.isFinite(v) || v <= 0)
-  ) {
-    throw new Error("Valid closing prices are required.");
-  }
-
-  return closes;
-}
-
-// TECHNICAL INDICATORS WITH COMPATIBILITY ALIASES
 function calculateIndicators(candles) {
   const closes = getCloses(candles);
 
@@ -149,7 +177,6 @@ function calculateIndicators(candles) {
   return {
     candlesReceived: closes.length,
 
-    // Original uppercase fields
     RSI14: rsi,
     EMA9: ema9,
     EMA20: ema20,
@@ -157,7 +184,6 @@ function calculateIndicators(candles) {
     EMA200: ema200,
     MACD: macdData,
 
-    // Lowercase fields for frontend compatibility
     rsi14: rsi,
     ema9,
     ema20,
@@ -167,13 +193,14 @@ function calculateIndicators(candles) {
     macd: macdData?.macd ?? null,
     macdSignal: macdData?.signal ?? null,
     macdHistogram: macdData?.histogram ?? null,
-
-    // Additional readable structure
     macdDetails: macdData
   };
 }
 
+// ===============================
 // SIGNAL ENGINE
+// ===============================
+
 function calculateSignal(indicators, price) {
   const { RSI14, EMA20, EMA50, MACD } = indicators;
 
@@ -231,7 +258,10 @@ function calculateSignal(indicators, price) {
   };
 }
 
-// GEMINI AUTOMATIC ANALYSIS
+// ===============================
+// GEMINI AI REPORT
+// ===============================
+
 async function generateAIAnalysis(stockData) {
   if (!ai) {
     return {
@@ -243,26 +273,24 @@ async function generateAIAnalysis(stockData) {
   const prompt = `
 You are AI Stock Analyst 2027.
 
-Analyze this Indian NSE stock using the supplied historical data.
+Analyze this Indian NSE stock using the supplied data:
 
-STOCK DATA:
 ${JSON.stringify(stockData)}
 
-INSTRUCTIONS:
+Instructions:
 1. Reply in simple Hindi/Hinglish.
-2. Explain the overall technical condition.
-3. Explain RSI, EMA and MACD.
-4. Give bullish and bearish factors.
-5. Explain possible risks.
-6. Clearly mention that data is historical EOD, not live.
-7. Never invent prices, news or financial information.
-8. Never guarantee profits.
-9. Never claim to execute trades.
-10. Do not invent entry, target or stop-loss prices.
-11. If indicators disagree, clearly explain the disagreement.
-12. Treat BUY/SELL/HOLD as educational signals only.
+2. Explain RSI, EMA and MACD.
+3. Explain bullish and bearish factors.
+4. Explain possible risks.
+5. Mention historical EOD data, not live.
+6. Never invent prices or news.
+7. Never guarantee profits.
+8. Never claim to execute trades.
+9. Never invent entry, target or stop-loss.
+10. Explain disagreements between indicators.
+11. Treat signals as educational only.
 
-Return a detailed and easy-to-understand report.
+Return a detailed report.
 `;
 
   try {
@@ -280,21 +308,27 @@ Return a detailed and easy-to-understand report.
     };
 
   } catch (error) {
-    console.error("Gemini analysis error:", error.message);
+    console.error("Gemini error:", error.message);
 
     return {
       status: "error",
-      report: "Gemini analysis temporarily unavailable. Please try again."
+      report: "Gemini analysis temporarily unavailable."
     };
   }
 }
 
+// ===============================
 // HOME PAGE
+// ===============================
+
 app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "index.html"));
 });
 
+// ===============================
 // HEALTH CHECK
+// ===============================
+
 app.get("/api/health", (req, res) => {
   res.json({
     status: "online",
@@ -308,11 +342,14 @@ app.get("/api/health", (req, res) => {
     chartCandles: true,
     brokerRoutes: true,
     service: "AI Stock Analyst 2027",
-    version: "4.0"
+    version: "5.0"
   });
 });
 
+// ===============================
 // INDICATORS API
+// ===============================
+
 app.post("/api/indicators", (req, res) => {
   try {
     const indicators = calculateIndicators(req.body?.candles);
@@ -330,7 +367,10 @@ app.post("/api/indicators", (req, res) => {
   }
 });
 
-// TECHNICAL SIGNAL API
+// ===============================
+// SIGNAL API
+// ===============================
+
 app.post("/api/signal", (req, res) => {
   try {
     const candles = req.body?.candles;
@@ -348,8 +388,7 @@ app.post("/api/signal", (req, res) => {
       reason: result.reason,
       indicators,
       liveData: false,
-      disclaimer:
-        "Educational technical signal only. Not a trade recommendation."
+      disclaimer: "Educational technical signal only."
     });
 
   } catch (error) {
@@ -360,7 +399,10 @@ app.post("/api/signal", (req, res) => {
   }
 });
 
-// BHARATSTOCK NSE EOD + CHART DATA + GEMINI
+// ===============================
+// BHARATSTOCK MARKET API
+// ===============================
+
 app.get("/api/market/:symbol", async (req, res) => {
   try {
     if (!bharatStockKey) {
@@ -394,14 +436,10 @@ app.get("/api/market/:symbol", async (req, res) => {
       signal: AbortSignal.timeout(20000)
     });
 
-    const providerData = await providerResponse.json()
-      .catch(() => ({}));
+    const providerData = await providerResponse.json().catch(() => ({}));
 
     if (!providerResponse.ok) {
-      console.error(
-        "BharatStock API error:",
-        providerResponse.status
-      );
+      console.error("BharatStock error:", providerResponse.status);
 
       return res.status(
         providerResponse.status === 429 ? 429 : 502
@@ -418,41 +456,61 @@ app.get("/api/market/:symbol", async (req, res) => {
       });
     }
 
-    if (
-      !Array.isArray(providerData.data) ||
-      providerData.data.length === 0
-    ) {
+    if (!Array.isArray(providerData.data) || !providerData.data.length) {
       return res.status(404).json({
         success: false,
-        error: "No price history found for this stock."
+        error: "No price history found."
       });
     }
 
-    const rows = providerData.data
-      .filter(row =>
-        row &&
-        Number.isFinite(Number(row.close)) &&
-        Number(row.close) > 0 &&
-        row.trade_date
-      )
+    // Validate, sort and remove duplicate dates
+    const dateMap = new Map();
+
+    for (const row of providerData.data) {
+      if (!row || !row.trade_date) continue;
+
+      const close = Number(row.close);
+
+      if (!Number.isFinite(close) || close <= 0) continue;
+
+      const date = String(row.trade_date).slice(0, 10);
+
+      if (!date || Number.isNaN(Date.parse(date))) continue;
+
+      dateMap.set(date, {
+        ...row,
+        close,
+        trade_date: date
+      });
+    }
+
+    const rows = Array.from(dateMap.values())
       .sort((a, b) =>
-        new Date(a.trade_date) - new Date(b.trade_date)
+        a.trade_date.localeCompare(b.trade_date)
       );
 
-    if (rows.length < 50) {
+    if (rows.length < 200) {
       return res.status(422).json({
         success: false,
-        error: "Not enough historical prices for reliable analysis.",
+        error: "At least 200 valid daily prices are required.",
         candlesReceived: rows.length
       });
     }
 
-    // Closing prices for indicators
+    // Closing price series
     const candles = rows.map(row => ({
       close: Number(row.close)
     }));
 
-    // Actual OHLC data for candlestick chart
+    const indicators = calculateIndicators(candles);
+
+    const price = candles[candles.length - 1].close;
+
+    const result = calculateSignal(indicators, price);
+
+    const tradeDate = rows[rows.length - 1].trade_date;
+
+    // Candlestick chart OHLC
     const chartCandles = rows
       .map(row => {
         const open = Number(row.open);
@@ -470,7 +528,7 @@ app.get("/api/market/:symbol", async (req, res) => {
         if (!valid) return null;
 
         return {
-          time: String(row.trade_date).slice(0, 10),
+          time: row.trade_date,
           open,
           high,
           low,
@@ -479,10 +537,20 @@ app.get("/api/market/:symbol", async (req, res) => {
       })
       .filter(Boolean);
 
-    const indicators = calculateIndicators(candles);
-    const price = candles[candles.length - 1].close;
-    const result = calculateSignal(indicators, price);
-    const tradeDate = rows[rows.length - 1].trade_date;
+    // Debug information for EMA verification
+    const emaDebug = {
+      firstFiveCloses: candles.slice(0, 5).map(c => c.close),
+      lastTenCloses: candles.slice(-10).map(c => c.close),
+      latestClose: price,
+      ema9: indicators.EMA9,
+      ema20: indicators.EMA20,
+      ema50: indicators.EMA50,
+      ema200: indicators.EMA200,
+      candlesReceived: candles.length,
+      uniqueDates: rows.length,
+      firstDate: rows[0].trade_date,
+      lastDate: tradeDate
+    };
 
     const stockData = {
       symbol,
@@ -507,11 +575,13 @@ app.get("/api/market/:symbol", async (req, res) => {
       chartDataAvailable: chartCandles.length > 0,
       chartCandles,
 
+      emaDebug,
+
       aiAnalysisStatus: aiResult.status,
       aiAnalysis: aiResult.report,
 
       disclaimer:
-        "Historical end-of-day data. Educational analysis only, not a trade recommendation."
+        "Historical end-of-day data. Educational analysis only."
     });
 
   } catch (error) {
@@ -521,13 +591,16 @@ app.get("/api/market/:symbol", async (req, res) => {
       success: false,
       error:
         error.name === "TimeoutError"
-          ? "Market data request timed out. Try again."
+          ? "Market data request timed out."
           : "Could not retrieve market data."
     });
   }
 });
 
-// GEMINI STOCK ANALYSIS API
+// ===============================
+// GEMINI ANALYZE API
+// ===============================
+
 app.post("/api/analyze", async (req, res) => {
   try {
     if (!ai) {
@@ -574,20 +647,18 @@ app.post("/api/analyze", async (req, res) => {
 
     const prompt = `
 You are AI Stock Analyst 2027.
-Analyze the supplied Indian stock data:
+Analyze this supplied stock data:
 ${JSON.stringify(stockData)}
 
 Rules:
 - Reply in simple Hindi/Hinglish.
-- Never invent live prices or news.
-- Clearly identify missing information.
-- Explain bullish and bearish factors.
 - Explain RSI, EMA and MACD.
+- Never invent prices or news.
 - Never guarantee profit.
-- Never place trades.
-- If data is insufficient, use REVIEW.
-- Do not invent entry, target or stop-loss prices.
+- Never execute trades.
 - Explain risks clearly.
+- Do not invent entry, target or stop-loss.
+- If data is insufficient, use REVIEW.
 
 Return valid JSON:
 {
@@ -595,7 +666,7 @@ Return valid JSON:
   "entry": null,
   "target": null,
   "stopLoss": null,
-  "analysis": "Detailed Hindi analysis",
+  "analysis": "Hindi analysis",
   "risk": "Risk explanation"
 }
 `;
@@ -614,7 +685,8 @@ Return valid JSON:
 
     res.json({
       signal: allowed.includes(result.signal)
-        ? result.signal : "REVIEW",
+        ? result.signal
+        : "REVIEW",
       entry: result.entry ?? "--",
       target: result.target ?? "--",
       stopLoss: result.stopLoss ?? "--",
@@ -629,12 +701,15 @@ Return valid JSON:
     console.error("Analysis error:", error.message);
 
     res.status(500).json({
-      error: "Stock analysis failed. Check server logs."
+      error: "Stock analysis failed."
     });
   }
 });
 
+// ===============================
 // AI CHAT
+// ===============================
+
 app.post("/api/chat", async (req, res) => {
   try {
     if (!ai) {
@@ -681,12 +756,15 @@ User question: ${message.trim()}
     console.error("Chat error:", error.message);
 
     res.status(500).json({
-      error: "AI chat failed. Please try again."
+      error: "AI chat failed."
     });
   }
 });
 
+// ===============================
 // START SERVER
+// ===============================
+
 app.listen(PORT, () => {
   console.log("AI Stock Analyst running on port " + PORT);
 });
