@@ -1,61 +1,193 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
 <title>AI Stock Trading Analyst 2027</title>
+
+<meta name="description" content="AI Powered Indian Stock Market Analysis, Technical Indicators, Charts and Gemini AI Reports.">
+<meta name="theme-color" content="#080d18">
+
+<link rel="icon" type="image/png" href="/ai-stock-analyst-logo.png">
 
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 
 <style>
 *{box-sizing:border-box}
+
 body{
- margin:0;padding:15px;background:#080d18;color:#eef4ff;
+ margin:0;
+ padding:15px;
+ background:#080d18;
+ color:#eef4ff;
  font-family:Arial,sans-serif
 }
+
 .container{max-width:950px;margin:auto}
-header{text-align:center;padding:20px 5px}
-h1{color:#42d9ff;font-size:27px;margin:5px}
-.subtitle{color:#9aaac5;font-size:13px}
+
+header{
+ text-align:center;
+ padding:20px 5px
+}
+
+.founder-tag{
+ display:inline-flex;
+ flex-direction:column;
+ align-items:center;
+ background:#101b30;
+ border:1px solid #42d9ff;
+ border-radius:9px;
+ padding:7px 22px;
+ margin-bottom:16px;
+ box-shadow:0 0 14px #087ed055
+}
+
+.founder-tag span{
+ color:#42d9ff;
+ font-size:10px;
+ letter-spacing:2px;
+ font-weight:bold
+}
+
+.founder-tag strong{
+ color:white;
+ font-size:16px;
+ margin-top:3px
+}
+
+.brand-logo{
+ width:125px;
+ height:125px;
+ object-fit:contain;
+ display:block;
+ margin:0 auto 10px;
+ filter:drop-shadow(0 0 12px #087ed055)
+}
+
+h1{
+ color:#42d9ff;
+ font-size:27px;
+ margin:5px
+}
+
+.subtitle{
+ color:#9aaac5;
+ font-size:13px;
+ line-height:1.6
+}
+
 .card{
- background:#111b2d;border:1px solid #263750;border-radius:13px;
- padding:16px;margin:14px 0
+ background:#111b2d;
+ border:1px solid #263750;
+ border-radius:13px;
+ padding:16px;
+ margin:14px 0
 }
-h2{font-size:17px;color:#42d9ff;margin-top:0}
+
+h2{
+ font-size:17px;
+ color:#42d9ff;
+ margin-top:0
+}
+
 input,button,select{
- width:100%;padding:13px;margin:6px 0;border-radius:8px;
- border:1px solid #354965;background:#091323;color:white;font-size:15px
+ width:100%;
+ padding:13px;
+ margin:6px 0;
+ border-radius:8px;
+ border:1px solid #354965;
+ background:#091323;
+ color:white;
+ font-size:15px
 }
+
 button{
- background:#087ed0;border:0;font-weight:bold;cursor:pointer
+ background:#087ed0;
+ border:0;
+ font-weight:bold;
+ cursor:pointer
 }
+
 button:disabled{opacity:.55}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+
+.grid{
+ display:grid;
+ grid-template-columns:repeat(2,1fr);
+ gap:10px
+}
+
 .stat{
- background:#091323;padding:12px;border-radius:9px;
- border:1px solid #25364d
+ background:#091323;
+ padding:12px;
+ border-radius:9px;
+ border:1px solid #25364d;
+ min-width:0
 }
-.stat small{display:block;color:#9aabc5;margin-bottom:7px}
-.stat strong{font-size:17px}
-.chart{
- width:100%;height:280px;min-height:250px;
- background:#091323;border-radius:8px;overflow:hidden
+
+.stat small{
+ display:block;
+ color:#9aabc5;
+ margin-bottom:7px
 }
-.status{font-size:13px;color:#a9bbd3;line-height:1.6}
-.good{color:#36df9b}
-.bad{color:#ff7474}
-.report{
- white-space:pre-wrap;line-height:1.7;color:#e0eaff;
+
+.stat strong{
+ font-size:17px;
  overflow-wrap:anywhere
 }
-.section-title{margin:22px 0 8px;color:#42d9ff}
-.disclaimer{font-size:12px;color:#91a0b8;line-height:1.6}
-footer{text-align:center;color:#71829d;font-size:12px;padding:20px}
+
+.chart{
+ width:100%;
+ height:280px;
+ min-height:250px;
+ background:#091323;
+ border-radius:8px;
+ overflow:hidden
+}
+
+.status{
+ font-size:13px;
+ color:#a9bbd3;
+ line-height:1.6;
+ overflow-wrap:anywhere
+}
+
+.good{color:#36df9b}
+.bad{color:#ff7474}
+
+.report{
+ white-space:pre-wrap;
+ line-height:1.7;
+ color:#e0eaff;
+ overflow-wrap:anywhere
+}
+
+.section-title{
+ margin:22px 0 8px;
+ color:#42d9ff
+}
+
+.disclaimer{
+ font-size:12px;
+ color:#91a0b8;
+ line-height:1.6
+}
+
+footer{
+ text-align:center;
+ color:#71829d;
+ font-size:12px;
+ padding:20px
+}
+
 @media(max-width:520px){
  body{padding:10px}
  h1{font-size:23px}
+ .brand-logo{width:110px;height:110px}
  .grid{grid-template-columns:repeat(2,1fr)}
  .chart{height:250px}
+ .stat strong{font-size:15px}
 }
 </style>
 </head>
@@ -64,8 +196,24 @@ footer{text-align:center;color:#71829d;font-size:12px;padding:20px}
 <div class="container">
 
 <header>
+
+ <div class="founder-tag">
+  <span>FOUNDER</span>
+  <strong>Krish</strong>
+ </div>
+
+ <img
+  src="/ai-stock-analyst-logo.png"
+  class="brand-logo"
+  alt="AI Stock Analyst Logo"
+ >
+
  <h1>AI STOCK ANALYST</h1>
- <div class="subtitle">Market Intelligence 2027 | AI Powered Indian Stock Market Analysis</div>
+
+ <div class="subtitle">
+  Market Intelligence 2027 | AI Powered Indian Stock Market Analysis
+ </div>
+
 </header>
 
 <div class="card">
@@ -76,69 +224,152 @@ footer{text-align:center;color:#71829d;font-size:12px;padding:20px}
 
 <div class="card">
  <h2>Search Indian Stock</h2>
- <input id="symbolInput" type="text" value="RELIANCE"
- placeholder="Enter NSE symbol e.g. RELIANCE">
- <button id="searchButton" onclick="searchStock()">SEARCH STOCK</button>
- <div id="searchStatus" class="status">Enter a stock symbol to begin.</div>
+
+ <input
+  id="symbolInput"
+  type="text"
+  value="RELIANCE"
+  placeholder="Enter NSE symbol e.g. RELIANCE"
+ >
+
+ <button id="searchButton" onclick="searchStock()">
+  SEARCH STOCK
+ </button>
+
+ <div id="searchStatus" class="status">
+  Enter a stock symbol to begin.
+ </div>
 </div>
 
 <div class="card">
  <h2>Stock Overview</h2>
+
  <div class="grid">
-  <div class="stat"><small>Stock Symbol</small><strong id="stockSymbol">--</strong></div>
-  <div class="stat"><small>Latest Price</small><strong id="stockPrice">--</strong></div>
-  <div class="stat"><small>Trade Date</small><strong id="tradeDate">--</strong></div>
-  <div class="stat"><small>Market Data</small><strong id="marketMode">--</strong></div>
+  <div class="stat">
+   <small>Stock Symbol</small>
+   <strong id="stockSymbol">--</strong>
+  </div>
+
+  <div class="stat">
+   <small>Latest Price</small>
+   <strong id="stockPrice">--</strong>
+  </div>
+
+  <div class="stat">
+   <small>Trade Date</small>
+   <strong id="tradeDate">--</strong>
+  </div>
+
+  <div class="stat">
+   <small>Market Data</small>
+   <strong id="marketMode">--</strong>
+  </div>
  </div>
 </div>
 
 <div class="card">
  <h2>Technical Indicators</h2>
+
  <div class="grid">
-  <div class="stat"><small>RSI 14</small><strong id="rsiValue">--</strong></div>
-  <div class="stat"><small>EMA 9</small><strong id="ema9">--</strong></div>
-  <div class="stat"><small>EMA 20</small><strong id="ema20">--</strong></div>
-  <div class="stat"><small>EMA 50</small><strong id="ema50">--</strong></div>
-  <div class="stat"><small>EMA 200</small><strong id="ema200">--</strong></div>
-  <div class="stat"><small>MACD</small><strong id="macdValue">--</strong></div>
-  <div class="stat"><small>MACD Signal</small><strong id="macdSignal">--</strong></div>
-  <div class="stat"><small>MACD Histogram</small><strong id="macdHistogram">--</strong></div>
+  <div class="stat">
+   <small>RSI 14</small>
+   <strong id="rsiValue">--</strong>
+  </div>
+
+  <div class="stat">
+   <small>EMA 9</small>
+   <strong id="ema9">--</strong>
+  </div>
+
+  <div class="stat">
+   <small>EMA 20</small>
+   <strong id="ema20">--</strong>
+  </div>
+
+  <div class="stat">
+   <small>EMA 50</small>
+   <strong id="ema50">--</strong>
+  </div>
+
+  <div class="stat">
+   <small>EMA 200</small>
+   <strong id="ema200">--</strong>
+  </div>
+
+  <div class="stat">
+   <small>MACD</small>
+   <strong id="macdValue">--</strong>
+  </div>
+
+  <div class="stat">
+   <small>MACD Signal</small>
+   <strong id="macdSignal">--</strong>
+  </div>
+
+  <div class="stat">
+   <small>MACD Histogram</small>
+   <strong id="macdHistogram">--</strong>
+  </div>
  </div>
 </div>
 
 <div class="card">
  <h2>Automatic Gemini Report</h2>
- <div id="aiStatus" class="status">Waiting for stock search...</div>
- <div id="aiReport" class="report">Search a stock to generate its AI report.</div>
+
+ <div id="aiStatus" class="status">
+  Waiting for stock search...
+ </div>
+
+ <div id="aiReport" class="report">
+  Search a stock to generate its AI report.
+ </div>
 </div>
 
 <h2 class="section-title">Candlestick Chart</h2>
-<div class="card"><div id="candleChart" class="chart"></div></div>
+<div class="card">
+ <div id="candleChart" class="chart"></div>
+</div>
 
 <h2 class="section-title">EMA Chart (9 / 20 / 50 / 200)</h2>
-<div class="card"><div id="emaChart" class="chart"></div></div>
+<div class="card">
+ <div id="emaChart" class="chart"></div>
+</div>
 
 <h2 class="section-title">RSI Chart (14)</h2>
-<div class="card"><div id="rsiChart" class="chart"></div></div>
+<div class="card">
+ <div id="rsiChart" class="chart"></div>
+</div>
 
 <h2 class="section-title">MACD Chart</h2>
-<div class="card"><div id="macdChart" class="chart"></div></div>
+<div class="card">
+ <div id="macdChart" class="chart"></div>
+</div>
 
 <div class="card">
  <h2>AI Signal</h2>
- <div id="signalResult" class="report">Signal will appear after stock search.</div>
+
+ <div id="signalResult" class="report">
+  Signal will appear after stock search.
+ </div>
 </div>
 
 <div class="card">
  <h2>Educational Disclaimer</h2>
+
  <div class="disclaimer">
- This platform provides educational market analysis only. Market data may be delayed.
- Signals are not guaranteed. This website does not place real orders or provide
- personalized investment advice. Always verify data independently.
+  This platform provides educational market analysis only.
+  Market data may be delayed. Signals are not guaranteed.
+  This website does not place real orders or provide
+  personalized investment advice. Always verify data independently.
  </div>
 </div>
 
-<footer>AI Stock Trading Analyst 2027</footer>
+<footer>
+ AI Stock Trading Analyst 2027
+ <br>
+ Founded by Krish
+</footer>
+
 </div>
 
 <script>
@@ -160,7 +391,8 @@ function formatPrice(value){
 }
 
 function setText(id,value){
- $(id).textContent = value === undefined || value === null || value === ""
+ $(id).textContent =
+ value === undefined || value === null || value === ""
  ? "--" : String(value);
 }
 
@@ -170,6 +402,7 @@ function getClose(c){
 
 function getTime(c){
  const raw = c.time ?? c.trade_date ?? c.date ?? c.timestamp;
+
  if(raw === undefined || raw === null) return null;
 
  if(typeof raw === "number"){
@@ -177,7 +410,9 @@ function getTime(c){
  }
 
  const date = new Date(raw);
+
  if(Number.isNaN(date.getTime())) return null;
+
  return Math.floor(date.getTime()/1000);
 }
 
@@ -198,27 +433,34 @@ function validCandles(candles){
    return null;
 
   return {time,open,high,low,close};
- }).filter(Boolean).sort((a,b)=>a.time-b.time)
+
+ }).filter(Boolean)
+ .sort((a,b)=>a.time-b.time)
  .filter((c,i,a)=>i===0 || c.time!==a[i-1].time);
 }
 
 function ema(values,period){
- const result = [];
- const k = 2/(period+1);
- let previous = null;
+ const result=[];
+ const k=2/(period+1);
+ let previous=null;
 
- values.forEach((item,index)=>{
+ values.forEach(item=>{
   if(previous===null) previous=item.value;
   else previous=item.value*k+previous*(1-k);
 
-  result.push({time:item.time,value:previous});
+  result.push({
+   time:item.time,
+   value:previous
+  });
  });
+
  return result;
 }
 
 function calculateRSI(values,period=14){
  const result=[];
- let avgGain=0,avgLoss=0;
+ let avgGain=0;
+ let avgLoss=0;
 
  for(let i=1;i<values.length;i++){
   const change=values[i].value-values[i-1].value;
@@ -228,38 +470,52 @@ function calculateRSI(values,period=14){
   if(i<=period){
    avgGain+=gain/period;
    avgLoss+=loss/period;
+
    if(i<period) continue;
+
   }else{
    avgGain=(avgGain*(period-1)+gain)/period;
    avgLoss=(avgLoss*(period-1)+loss)/period;
   }
 
   let rsi;
+
   if(avgLoss===0) rsi=100;
   else rsi=100-(100/(1+avgGain/avgLoss));
 
-  result.push({time:values[i].time,value:rsi});
+  result.push({
+   time:values[i].time,
+   value:rsi
+  });
  }
+
  return result;
 }
 
 function calculateMACD(values){
  const fast=ema(values,12);
  const slow=ema(values,26);
+
  const macd=fast.map((v,i)=>({
-  time:v.time,value:v.value-slow[i].value
+  time:v.time,
+  value:v.value-slow[i].value
  }));
+
  const signal=ema(macd,9);
+
  const histogram=macd.map((v,i)=>({
-  time:v.time,value:v.value-signal[i].value
+  time:v.time,
+  value:v.value-signal[i].value
  }));
+
  return {macd,signal,histogram};
 }
 
 function clearCharts(){
- chartInstances.forEach(c=>{
-  try{c.remove()}catch(e){}
+ chartInstances.forEach(chart=>{
+  try{chart.remove()}catch(e){}
  });
+
  chartInstances=[];
 }
 
@@ -270,24 +526,53 @@ function createChart(id){
  const chart=LightweightCharts.createChart(element,{
   width:element.clientWidth,
   height:element.clientHeight,
+
   layout:{
    background:{type:"solid",color:"#091323"},
    textColor:"#b8c8df"
   },
+
   grid:{
    vertLines:{color:"#1c2b40"},
    horzLines:{color:"#1c2b40"}
   },
-  rightPriceScale:{borderColor:"#354965"},
+
+  rightPriceScale:{
+   borderColor:"#354965"
+  },
+
   timeScale:{
    borderColor:"#354965",
    timeVisible:true
   },
-  crosshair:{mode:LightweightCharts.CrosshairMode.Normal}
+
+  crosshair:{
+   mode:LightweightCharts.CrosshairMode.Normal
+  }
  });
 
  chartInstances.push(chart);
  return chart;
+}
+
+function resizeCharts(){
+ chartInstances.forEach((chart,index)=>{
+  const ids=[
+   "candleChart",
+   "emaChart",
+   "rsiChart",
+   "macdChart"
+  ];
+
+  const element=$(ids[index]);
+
+  if(element){
+   chart.applyOptions({
+    width:element.clientWidth,
+    height:element.clientHeight
+   });
+  }
+ });
 }
 
 function drawStockCharts(rawCandles){
@@ -302,10 +587,15 @@ function drawStockCharts(rawCandles){
 
  clearCharts();
 
- const closes=candles.map(c=>({time:c.time,value:c.close}));
+ const closes=candles.map(c=>({
+  time:c.time,
+  value:c.close
+ }));
 
- // Candlestick chart
+ // Candlestick Chart
+
  const candleChart=createChart("candleChart");
+
  const candleSeries=candleChart.addCandlestickSeries({
   upColor:"#16c784",
   downColor:"#ea3943",
@@ -313,11 +603,14 @@ function drawStockCharts(rawCandles){
   wickUpColor:"#16c784",
   wickDownColor:"#ea3943"
  });
+
  candleSeries.setData(candles);
  candleChart.timeScale().fitContent();
 
- // EMA chart
+ // EMA Chart
+
  const emaChart=createChart("emaChart");
+
  const emaPeriods=[
   {period:9,color:"#42d9ff"},
   {period:20,color:"#f5c451"},
@@ -331,39 +624,68 @@ function drawStockCharts(rawCandles){
    lineWidth:2,
    title:"EMA "+item.period
   });
+
   series.setData(ema(closes,item.period));
  });
+
  emaChart.timeScale().fitContent();
 
- // RSI chart
+ // RSI Chart
+
  const rsiChart=createChart("rsiChart");
+
  const rsiSeries=rsiChart.addLineSeries({
   color:"#42d9ff",
   lineWidth:2,
   title:"RSI 14"
  });
+
  const rsiData=calculateRSI(closes,14);
+
  rsiSeries.setData(rsiData);
 
- const upper=rsiChart.addLineSeries({color:"#ea3943",lineWidth:1});
- const lower=rsiChart.addLineSeries({color:"#16c784",lineWidth:1});
+ const upper=rsiChart.addLineSeries({
+  color:"#ea3943",
+  lineWidth:1
+ });
+
+ const lower=rsiChart.addLineSeries({
+  color:"#16c784",
+  lineWidth:1
+ });
 
  if(rsiData.length){
-  upper.setData(rsiData.map(x=>({time:x.time,value:70})));
-  lower.setData(rsiData.map(x=>({time:x.time,value:30})));
+  upper.setData(rsiData.map(x=>({
+   time:x.time,
+   value:70
+  })));
+
+  lower.setData(rsiData.map(x=>({
+   time:x.time,
+   value:30
+  })));
  }
+
  rsiChart.timeScale().fitContent();
 
- // MACD chart
+ // MACD Chart
+
  const macdChart=createChart("macdChart");
+
  const macd=calculateMACD(closes);
 
  const macdLine=macdChart.addLineSeries({
-  color:"#42d9ff",lineWidth:2,title:"MACD"
+  color:"#42d9ff",
+  lineWidth:2,
+  title:"MACD"
  });
+
  const signalLine=macdChart.addLineSeries({
-  color:"#f5c451",lineWidth:2,title:"Signal"
+  color:"#f5c451",
+  lineWidth:2,
+  title:"Signal"
  });
+
  const histogram=macdChart.addHistogramSeries({
   title:"Histogram"
  });
@@ -371,18 +693,10 @@ function drawStockCharts(rawCandles){
  macdLine.setData(macd.macd);
  signalLine.setData(macd.signal);
  histogram.setData(macd.histogram);
+
  macdChart.timeScale().fitContent();
 
- setTimeout(()=>{
-  chartInstances.forEach(chart=>{
-   try{
-    const element=chart.chartElement();
-    if(element && element.parentElement){
-     chart.applyOptions({width:element.parentElement.clientWidth});
-    }
-   }catch(e){}
-  });
- },150);
+ setTimeout(resizeCharts,150);
 }
 
 async function loadServerStatus(){
@@ -394,6 +708,7 @@ async function loadServerStatus(){
    data.status==="online"
    ? '<span class="good">● Server Online</span>'
    : '<span class="bad">● Server Status: '+(data.status||"Unknown")+'</span>';
+
  }catch(error){
   $("serverStatus").innerHTML=
    '<span class="bad">● Server connection failed</span>';
@@ -407,23 +722,44 @@ async function loadBrokerStatus(){
 
   $("brokerStatus").textContent=
    "Broker API Status: "+JSON.stringify(data);
+
  }catch(error){
-  $("brokerStatus").textContent="Broker status unavailable.";
+  $("brokerStatus").textContent=
+   "Broker status unavailable.";
  }
 }
 
 function showTechnical(data){
  const indicators=data.indicators || data.technicalIndicators || data;
 
- setText("rsiValue",number(indicators.rsi14 ?? indicators.rsi)
-  ?.toFixed(2));
- setText("ema9",formatPrice(indicators.ema9));
- setText("ema20",formatPrice(indicators.ema20));
- setText("ema50",formatPrice(indicators.ema50));
- setText("ema200",formatPrice(indicators.ema200));
- setText("macdValue",number(indicators.macd)?.toFixed(4));
- setText("macdSignal",number(indicators.macdSignal ?? indicators.signalLine)?.toFixed(4));
- setText("macdHistogram",number(indicators.macdHistogram ?? indicators.histogram)?.toFixed(4));
+ setText(
+  "rsiValue",
+  number(indicators.rsi14 ?? indicators.RSI14 ?? indicators.rsi)
+   ?.toFixed(2)
+ );
+
+ setText("ema9",formatPrice(indicators.ema9 ?? indicators.EMA9));
+ setText("ema20",formatPrice(indicators.ema20 ?? indicators.EMA20));
+ setText("ema50",formatPrice(indicators.ema50 ?? indicators.EMA50));
+ setText("ema200",formatPrice(indicators.ema200 ?? indicators.EMA200));
+
+ setText(
+  "macdValue",
+  number(indicators.macd?.macd ?? indicators.macd)
+   ?.toFixed(4)
+ );
+
+ setText(
+  "macdSignal",
+  number(indicators.macdSignal ?? indicators.macd?.signal ?? indicators.signalLine)
+   ?.toFixed(4)
+ );
+
+ setText(
+  "macdHistogram",
+  number(indicators.macdHistogram ?? indicators.macd?.histogram ?? indicators.histogram)
+   ?.toFixed(4)
+ );
 }
 
 function showReport(data){
@@ -434,14 +770,20 @@ function showReport(data){
 
  if(report){
   $("aiReport").textContent=
-   typeof report==="string" ? report : JSON.stringify(report,null,2);
+   typeof report==="string"
+   ? report
+   : JSON.stringify(report,null,2);
  }else{
-  $("aiReport").textContent="Gemini report was not returned by the server.";
+  $("aiReport").textContent=
+   "Gemini report was not returned by the server.";
  }
 }
 
 function showSignal(data){
- const signal=data.signal || data.recommendation || data.educationalSignal || "Not available";
+ const signal=data.signal ||
+  data.recommendation ||
+  data.educationalSignal ||
+  "Not available";
 
  $("signalResult").textContent=
   "Educational Signal: "+signal+
@@ -452,32 +794,51 @@ async function searchStock(){
  const symbol=$("symbolInput").value.trim().toUpperCase();
 
  if(!symbol){
-  $("searchStatus").textContent="Please enter a stock symbol.";
+  $("searchStatus").textContent=
+   "Please enter a stock symbol.";
   return;
  }
 
  const button=$("searchButton");
+
  button.disabled=true;
  button.textContent="SEARCHING...";
 
- $("searchStatus").textContent="Connecting to BharatStock...";
- $("aiStatus").textContent="Waiting for Gemini AI report...";
- $("aiReport").textContent="Generating report...";
- $("signalResult").textContent="Analysing stock...";
+ $("searchStatus").textContent=
+  "Connecting to BharatStock...";
+
+ $("aiStatus").textContent=
+  "Waiting for Gemini AI report...";
+
+ $("aiReport").textContent=
+  "Generating report...";
+
+ $("signalResult").textContent=
+  "Analysing stock...";
+
  clearCharts();
 
  try{
-  const response=await fetch("/api/market/"+encodeURIComponent(symbol));
+  const response=await fetch(
+   "/api/market/"+encodeURIComponent(symbol)
+  );
+
   const data=await response.json();
 
   if(!response.ok || data.success===false){
-   throw new Error(data.message || data.error || "Stock search failed.");
+   throw new Error(
+    data.message || data.error || "Stock search failed."
+   );
   }
 
   setText("stockSymbol",data.symbol || symbol);
   setText("stockPrice",formatPrice(data.price));
   setText("tradeDate",data.tradeDate || data.date);
-  setText("marketMode",data.liveData===true ? "LIVE" : "Historical EOD");
+
+  setText(
+   "marketMode",
+   data.liveData===true ? "LIVE" : "Historical EOD"
+  );
 
   showTechnical(data);
   showReport(data);
@@ -492,13 +853,22 @@ async function searchStock(){
 
   $("searchStatus").textContent=
    "Stock loaded successfully: "+symbol+
-   " | Candles: "+(data.candlesReceived || data.chartCandles?.length || 0);
+   " | Candles: "+
+   (data.candlesReceived || data.chartCandles?.length || 0);
 
  }catch(error){
-  $("searchStatus").textContent="Error: "+error.message;
-  $("aiStatus").textContent="Report unavailable.";
-  $("aiReport").textContent="Could not load the stock report.";
-  $("signalResult").textContent="Signal unavailable.";
+  $("searchStatus").textContent=
+   "Error: "+error.message;
+
+  $("aiStatus").textContent=
+   "Report unavailable.";
+
+  $("aiReport").textContent=
+   "Could not load the stock report.";
+
+  $("signalResult").textContent=
+   "Signal unavailable.";
+
  }finally{
   button.disabled=false;
   button.textContent="SEARCH STOCK";
@@ -509,19 +879,11 @@ $("symbolInput").addEventListener("keydown",event=>{
  if(event.key==="Enter") searchStock();
 });
 
-window.addEventListener("resize",()=>{
- chartInstances.forEach(chart=>{
-  try{
-   const element=chart.chartElement();
-   if(element && element.parentElement){
-    chart.applyOptions({width:element.parentElement.clientWidth});
-   }
-  }catch(e){}
- });
-});
+window.addEventListener("resize",resizeCharts);
 
 loadServerStatus();
 loadBrokerStatus();
+
 </script>
 
 </body>
