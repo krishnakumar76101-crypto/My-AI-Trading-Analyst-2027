@@ -6,10 +6,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AI Stock Trading Analyst 2027</title>
 
+<script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding:15px;background:#080d18;color:#eef4ff;font-family:Arial,sans-serif}
-.container{max-width:850px;margin:auto}
+.container{max-width:950px;margin:auto}
 header{text-align:center;padding:22px 10px;background:#111c30;border:1px solid #243956;border-radius:15px;margin-bottom:15px}
 header h1{color:#36a3ff;font-size:25px}
 header p{color:#9eacc3}
@@ -42,7 +44,18 @@ footer{text-align:center;color:#8b9bb2;font-size:12px;padding:15px}
 .stock-price{font-size:27px;color:#7ee7b0;font-weight:bold;margin:10px 0}
 .ai-report{border:1px solid #246b9e;background:#0a1b30;padding:15px;border-radius:10px;margin-top:15px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
 .ai-label{color:#7ee7b0;font-weight:bold}
-@media(max-width:520px){.grid{grid-template-columns:1fr}}
+.chart-card{background:#081426;border:1px solid #263b5c;border-radius:10px;padding:12px;margin-top:14px;overflow:hidden}
+.chart-title{color:#55b5ff;font-weight:bold;margin-bottom:10px}
+.chart-area{width:100%;height:270px}
+.chart-message{font-size:13px;color:#9eacc3;padding:18px 5px;line-height:1.6}
+.chart-legend{font-size:12px;color:#c8d6eb;line-height:1.8;margin-top:8px}
+.chart-legend span{margin-right:12px}
+@media(max-width:520px){
+.grid{grid-template-columns:1fr}
+.chart-area{height:240px}
+body{padding:9px}
+.card{padding:13px}
+}
 </style>
 </head>
 
@@ -92,6 +105,41 @@ footer{text-align:center;color:#8b9bb2;font-size:12px;padding:15px}
 <div id="autoAIStatus" class="small">Waiting for stock search...</div>
 <div id="autoAIReport">Your automatic AI report will appear here.</div>
 <button class="full" onclick="readAutoAIReport()">🔊 Read AI Report</button>
+</div>
+</section>
+
+<!-- CHARTS -->
+<section class="card" id="chartsSection">
+<h2>📊 Advanced Stock Charts</h2>
+<p class="small" id="chartStatus">Search a stock to load its historical charts.</p>
+
+<div class="chart-card">
+<div class="chart-title">🕯️ Candlestick Chart</div>
+<div id="candleChart" class="chart-area"></div>
+<div id="candleMessage" class="chart-message">Waiting for actual OHLC data...</div>
+</div>
+
+<div class="chart-card">
+<div class="chart-title">📈 EMA Moving Averages</div>
+<div id="emaChart" class="chart-area"></div>
+<div class="chart-legend">
+<span>EMA 9</span>
+<span>EMA 20</span>
+<span>EMA 50</span>
+<span>EMA 200</span>
+</div>
+</div>
+
+<div class="chart-card">
+<div class="chart-title">📉 RSI 14</div>
+<div id="rsiChart" class="chart-area"></div>
+<div class="chart-legend">Reference levels: 70 = Overbought | 30 = Oversold</div>
+</div>
+
+<div class="chart-card">
+<div class="chart-title">📊 MACD 12, 26, 9</div>
+<div id="macdChart" class="chart-area"></div>
+<div class="chart-legend">MACD Line | Signal Line | Histogram</div>
 </div>
 </section>
 
@@ -192,8 +240,6 @@ No real orders are placed. Stock market investments involve risk.
 </div>
 
 <script>
-
-// BROKER STATUS
 const broker=document.getElementById("broker");
 broker.addEventListener("change",updateSelectedBroker);
 
@@ -211,7 +257,6 @@ button.textContent="⏳ Checking...";
 try{
 const response=await fetch("/api/brokers/status");
 const result=await response.json();
-
 if(!response.ok||!result.success)throw new Error("Broker status request failed");
 
 const angelData=result.brokers.find(item=>item.broker==="Angel One");
@@ -221,14 +266,11 @@ if(angelData){
 angel.textContent=angelData.configured?"Credentials configured":"Not Configured";
 angel.className=angelData.configured?"connected":"not-configured";
 }
-
 if(upstoxData){
 upstox.textContent=upstoxData.configured?"Credentials configured":"Not Configured";
 upstox.className=upstoxData.configured?"connected":"not-configured";
 }
-
 updateSelectedBroker();
-
 }catch(error){
 angel.textContent="Connection Error";
 upstox.textContent="Connection Error";
@@ -239,6 +281,280 @@ document.getElementById("brokerStatus").textContent=error.message;
 button.disabled=false;
 button.textContent="🔄 Refresh Broker Status";
 }
+}
+
+// CHART HELPERS
+let chartInstances=[];
+
+function clearCharts(){
+chartInstances.forEach(chart=>{
+try{chart.remove()}catch(error){}
+});
+chartInstances=[];
+}
+
+function createChart(containerId){
+const container=document.getElementById(containerId);
+container.innerHTML="";
+
+const chart=LightweightCharts.createChart(container,{
+width:container.clientWidth,
+height:container.clientHeight,
+layout:{
+background:{color:"#081426"},
+textColor:"#b8c9df"
+},
+grid:{
+vertLines:{color:"#172a45"},
+horzLines:{color:"#172a45"}
+},
+rightPriceScale:{borderColor:"#385477"},
+timeScale:{
+borderColor:"#385477",
+timeVisible:false,
+rightOffset:4
+},
+crosshair:{mode:LightweightCharts.CrosshairMode.Normal}
+});
+
+chartInstances.push(chart);
+
+return chart;
+}
+
+function calculateEMAArray(values,period){
+const output=Array(values.length).fill(null);
+if(values.length<period)return output;
+
+let average=values.slice(0,period).reduce((a,b)=>a+b,0)/period;
+output[period-1]=average;
+
+const multiplier=2/(period+1);
+
+for(let i=period;i<values.length;i++){
+average=(values[i]-average)*multiplier+average;
+output[i]=average;
+}
+return output;
+}
+
+function calculateRSIArray(values,period=14){
+const output=Array(values.length).fill(null);
+if(values.length<=period)return output;
+
+let gain=0,loss=0;
+
+for(let i=1;i<=period;i++){
+const change=values[i]-values[i-1];
+gain+=Math.max(change,0);
+loss+=Math.max(-change,0);
+}
+
+let avgGain=gain/period;
+let avgLoss=loss/period;
+
+output[period]=avgLoss===0?
+(avgGain===0?50:100):
+100-(100/(1+avgGain/avgLoss));
+
+for(let i=period+1;i<values.length;i++){
+const change=values[i]-values[i-1];
+avgGain=(avgGain*(period-1)+Math.max(change,0))/period;
+avgLoss=(avgLoss*(period-1)+Math.max(-change,0))/period;
+
+output[i]=avgLoss===0?
+(avgGain===0?50:100):
+100-(100/(1+avgGain/avgLoss));
+}
+return output;
+}
+
+function calculateMACDSeries(values){
+const fast=calculateEMAArray(values,12);
+const slow=calculateEMAArray(values,26);
+const macd=Array(values.length).fill(null);
+
+for(let i=0;i<values.length;i++){
+if(fast[i]!==null&&slow[i]!==null){
+macd[i]=fast[i]-slow[i];
+}
+}
+
+const valid=macd.filter(v=>v!==null);
+const signalValid=calculateEMAArray(valid,9);
+const signal=Array(values.length).fill(null);
+const histogram=Array(values.length).fill(null);
+
+let validIndex=0;
+
+for(let i=0;i<values.length;i++){
+if(macd[i]!==null){
+const s=signalValid[validIndex];
+if(s!==null){
+signal[i]=s;
+histogram[i]=macd[i]-s;
+}
+validIndex++;
+}
+}
+return{macd,signal,histogram};
+}
+
+function toLineData(dates,values){
+const data=[];
+for(let i=0;i<dates.length;i++){
+if(values[i]!==null&&Number.isFinite(values[i])){
+data.push({time:dates[i],value:Number(values[i].toFixed(4))});
+}
+}
+return data;
+}
+
+// DRAW ALL FOUR CHARTS
+function drawStockCharts(chartCandles){
+clearCharts();
+
+const status=document.getElementById("chartStatus");
+const candleMessage=document.getElementById("candleMessage");
+
+if(!Array.isArray(chartCandles)||chartCandles.length===0){
+status.textContent="Chart data unavailable: provider did not return valid OHLC candles.";
+candleMessage.textContent="Candlestick chart requires actual Open, High, Low and Close values from the data provider.";
+["emaChart","rsiChart","macdChart"].forEach(id=>{
+document.getElementById(id).innerHTML=
+'<div class="chart-message">Search a stock with available historical data to display this chart.</div>';
+});
+return;
+}
+
+const valid=chartCandles.filter(c=>
+c&&
+typeof c.time==="string"&&
+Number.isFinite(Number(c.open))&&
+Number.isFinite(Number(c.high))&&
+Number.isFinite(Number(c.low))&&
+Number.isFinite(Number(c.close))&&
+Number(c.open)>0&&Number(c.high)>0&&
+Number(c.low)>0&&Number(c.close)>0
+);
+
+if(!valid.length){
+status.textContent="No valid OHLC chart data received.";
+candleMessage.textContent="Valid OHLC data is not available.";
+return;
+}
+
+const dates=valid.map(c=>c.time);
+const closes=valid.map(c=>Number(c.close));
+
+status.textContent="Showing "+valid.length+" historical EOD candles. This is not live intraday data.";
+candleMessage.textContent="Actual provider OHLC data. Historical daily candles.";
+
+// CANDLESTICK
+const candleChart=createChart("candleChart");
+const candleSeries=candleChart.addCandlestickSeries({
+upColor:"#26a69a",
+downColor:"#ef5350",
+borderUpColor:"#26a69a",
+borderDownColor:"#ef5350",
+wickUpColor:"#26a69a",
+wickDownColor:"#ef5350"
+});
+
+candleSeries.setData(valid.map(c=>({
+time:c.time,
+open:Number(c.open),
+high:Number(c.high),
+low:Number(c.low),
+close:Number(c.close)
+})));
+candleChart.timeScale().fitContent();
+
+// EMA CHART
+const emaChart=createChart("emaChart");
+const emaPeriods=[9,20,50,200];
+const emaOptions=[
+{color:"#38bdf8",lineWidth:2},
+{color:"#facc15",lineWidth:2},
+{color:"#a78bfa",lineWidth:2},
+{color:"#fb7185",lineWidth:2}
+];
+
+emaPeriods.forEach((period,index)=>{
+const series=emaChart.addLineSeries({
+color:emaOptions[index].color,
+lineWidth:emaOptions[index].lineWidth,
+title:"EMA "+period
+});
+series.setData(toLineData(dates,calculateEMAArray(closes,period)));
+});
+emaChart.timeScale().fitContent();
+
+// RSI CHART
+const rsiChart=createChart("rsiChart");
+const rsiSeries=rsiChart.addLineSeries({
+color:"#38bdf8",
+lineWidth:2,
+title:"RSI 14"
+});
+rsiSeries.setData(toLineData(dates,calculateRSIArray(closes,14)));
+
+const overbought=rsiChart.addLineSeries({
+color:"#ef5350",
+lineWidth:1,
+lineStyle:LightweightCharts.LineStyle.Dashed
+});
+overbought.setData(dates.map(time=>({time,value:70})));
+
+const oversold=rsiChart.addLineSeries({
+color:"#26a69a",
+lineWidth:1,
+lineStyle:LightweightCharts.LineStyle.Dashed
+});
+oversold.setData(dates.map(time=>({time,value:30})));
+
+rsiChart.timeScale().fitContent();
+
+// MACD CHART
+const macdChart=createChart("macdChart");
+const macdData=calculateMACDSeries(closes);
+
+const macdLine=macdChart.addLineSeries({
+color:"#38bdf8",
+lineWidth:2,
+title:"MACD"
+});
+macdLine.setData(toLineData(dates,macdData.macd));
+
+const signalLine=macdChart.addLineSeries({
+color:"#facc15",
+lineWidth:2,
+title:"Signal"
+});
+signalLine.setData(toLineData(dates,macdData.signal));
+
+const histogram=macdChart.addHistogramSeries({
+base:0,
+priceFormat:{type:"price",precision:4}
+});
+
+histogram.setData(dates.map((time,i)=>({
+time,
+value:macdData.histogram[i]===null?0:Number(macdData.histogram[i].toFixed(4)),
+color:macdData.histogram[i]>=0?"#26a69a":"#ef5350"
+})).filter((item,i)=>macdData.histogram[i]!==null));
+
+macdChart.timeScale().fitContent();
+
+// RESPONSIVE RESIZE
+setTimeout(()=>{
+chartInstances.forEach(chart=>{
+const container=chart.chartElement().parentElement;
+if(container){
+chart.applyOptions({width:container.clientWidth});
+}
+});
+},100);
 }
 
 // STOCK SEARCH + AUTOMATIC GEMINI REPORT
@@ -311,269 +627,8 @@ disclaimer.className="small";
 disclaimer.textContent=data.disclaimer||"Historical EOD data only. Not a trade recommendation.";
 output.appendChild(disclaimer);
 
-// AUTOMATIC GEMINI REPORT DISPLAY
-if(data.aiAnalysisStatus==="success"&&data.aiAnalysis){
-aiStatus.textContent="✅ Gemini AI Analysis Completed";
-aiReport.textContent=data.aiAnalysis;
-}else{
-aiStatus.textContent="⚠️ AI Analysis Unavailable";
-aiReport.textContent=data.aiAnalysis||"Gemini AI report could not be generated. Please try again.";
-}
+// DRAW CHARTS
+drawStockCharts(data.chartCandles);
 
-// Fill manual analysis fields
-document.getElementById("symbol").value=data.symbol;
-document.getElementById("market").value="NSE";
-document.getElementById("price").value=data.price??"";
-document.getElementById("rsi").value=indicators.RSI14??"";
-document.getElementById("ema9").value=indicators.EMA9??"";
-document.getElementById("ema20").value=indicators.EMA20??"";
-document.getElementById("ema50").value=indicators.EMA50??"";
-document.getElementById("ema200").value=indicators.EMA200??"";
-
-const histogram=Number(macd.histogram);
-document.getElementById("macd").value=
-Number.isFinite(histogram)?(histogram>0?"Bullish":histogram<0?"Bearish":"Neutral"):"";
-
-}catch(error){
-output.textContent="ERROR: "+error.message;
-aiStatus.textContent="AI report not available";
-aiReport.textContent="Search failed. Please check the stock symbol and try again.";
-}finally{
-button.disabled=false;
-button.textContent="📊 SEARCH & ANALYZE";
-}
-}
-
-// READ AUTOMATIC AI REPORT
-function readAutoAIReport(){
-const text=document.getElementById("autoAIReport").textContent;
-
-if(!text||text==="Your automatic AI report will appear here."){
-alert("First search a stock.");
-return;
-}
-
-const speech=new SpeechSynthesisUtterance(text);
-speech.lang="hi-IN";
-speech.rate=0.95;
-window.speechSynthesis.cancel();
-window.speechSynthesis.speak(speech);
-}
-
-// TEST INDICATORS
-async function testIndicators(){
-const button=document.getElementById("testIndicatorsBtn");
-const output=document.getElementById("indicatorResult");
-const candles=[];
-
-for(let i=0;i<220;i++){
-candles.push(100+i*0.5+Math.sin(i/5)*3);
-}
-
-button.disabled=true;
-button.textContent="⏳ Testing...";
-output.textContent="Calculating indicators...";
-
-try{
-const response=await fetch("/api/indicators",{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify({candles})
-});
-
-const result=await response.json();
-if(!response.ok)throw new Error(result.error||"Indicator test failed");
-
-output.textContent=JSON.stringify(result,null,2);
-
-}catch(error){
-output.textContent="ERROR: "+error.message;
-}finally{
-button.disabled=false;
-button.textContent="🧪 Test Indicators";
-}
-}
-
-// MANUAL GEMINI AI ANALYSIS
-async function analyzeStock(){
-const button=document.getElementById("analyzeBtn");
-const symbol=document.getElementById("symbol").value.trim();
-
-if(!symbol){
-alert("Please enter stock symbol.");
-return;
-}
-
-button.disabled=true;
-button.textContent="⏳ AI Analyzing...";
-document.getElementById("signal").textContent="Loading...";
-document.getElementById("analysis").textContent="Please wait...";
-
-const data={
-market:document.getElementById("market").value,
-symbol:symbol,
-price:document.getElementById("price").value,
-mode:document.getElementById("mode").value,
-rsi:document.getElementById("rsi").value,
-ema9:document.getElementById("ema9").value,
-ema20:document.getElementById("ema20").value,
-ema50:document.getElementById("ema50").value,
-ema200:document.getElementById("ema200").value,
-macd:document.getElementById("macd").value,
-extra:document.getElementById("extra").value
-};
-
-try{
-const response=await fetch("/api/analyze",{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify(data)
-});
-
-const result=await response.json();
-if(!response.ok)throw new Error(result.error||"Analysis failed");
-
-document.getElementById("signal").textContent=result.signal||"REVIEW";
-document.getElementById("entry").textContent=result.entry??"--";
-document.getElementById("target").textContent=result.target??"--";
-document.getElementById("stopLoss").textContent=result.stopLoss??"--";
-document.getElementById("analysis").textContent=result.analysis||"Analysis unavailable";
-
-}catch(error){
-document.getElementById("signal").textContent="ERROR";
-document.getElementById("analysis").textContent=error.message;
-}finally{
-button.disabled=false;
-button.textContent="🧠 Analyze Stock";
-}
-}
-
-// AI CHAT
-async function sendMessage(){
-const input=document.getElementById("chatInput");
-const button=document.getElementById("sendBtn");
-const message=input.value.trim();
-
-if(!message)return;
-
-addMessage(message,"user");
-input.value="";
-button.disabled=true;
-button.textContent="Thinking...";
-
-try{
-const response=await fetch("/api/chat",{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify({message})
-});
-
-const result=await response.json();
-if(!response.ok)throw new Error(result.error||"Chat failed");
-
-addMessage(result.reply||"No response received.","ai");
-
-}catch(error){
-addMessage("Error: "+error.message,"ai");
-}finally{
-button.disabled=false;
-button.textContent="Send ➤";
-}
-}
-
-function addMessage(message,type){
-const chatBox=document.getElementById("chatBox");
-const div=document.createElement("div");
-
-div.className="message "+type;
-div.textContent=message;
-chatBox.appendChild(div);
-chatBox.scrollTop=chatBox.scrollHeight;
-}
-
-// READ MANUAL ANALYSIS
-function readAnalysis(){
-const text=document.getElementById("analysis").textContent;
-
-if(!text||text==="Your AI analysis will appear here."){
-alert("First analyze a stock.");
-return;
-}
-
-const speech=new SpeechSynthesisUtterance(text);
-speech.lang="hi-IN";
-speech.rate=0.95;
-window.speechSynthesis.cancel();
-window.speechSynthesis.speak(speech);
-}
-
-// VOICE CHAT
-function startVoice(){
-const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-
-if(!SpeechRecognition){
-alert("Voice recognition is not supported in this browser.");
-return;
-}
-
-const recognition=new SpeechRecognition();
-recognition.lang="hi-IN";
-recognition.interimResults=false;
-
-document.getElementById("voiceStatus").textContent="Listening...";
-
-recognition.onresult=event=>{
-document.getElementById("chatInput").value=event.results[0][0].transcript;
-document.getElementById("voiceStatus").textContent="Voice captured. Sending...";
-sendMessage();
-};
-
-recognition.onerror=()=>{
-document.getElementById("voiceStatus").textContent="Voice recognition failed. Try again.";
-};
-
-recognition.onend=()=>{
-document.getElementById("voiceStatus").textContent="";
-};
-
-recognition.start();
-}
-
-// TEST SIGNAL API
-async function testSignal(){
-const button=document.getElementById("testSignalBtn");
-const output=document.getElementById("signalResult");
-
-button.disabled=true;
-button.textContent="⏳ Testing...";
-output.textContent="Testing signal API...";
-
-try{
-const response=await fetch("/api/signal",{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify({
-symbol:"TEST",
-candles:Array.from({length:120},(_,i)=>100+i)
-})
-});
-
-const data=await response.json();
-if(!response.ok)throw new Error(data.error||"Signal test failed");
-
-output.textContent=JSON.stringify(data,null,2);
-
-}catch(error){
-output.textContent="ERROR: "+error.message;
-}finally{
-button.disabled=false;
-button.textContent="TEST SIGNAL API";
-}
-}
-
-// AUTOMATIC BROKER STATUS
-loadBrokerStatus();
-
-</script>
-</body>
-</html>
+// AUTOMATIC GEMINI REPORT
+if(data.aiAnalysisStatus==="su
