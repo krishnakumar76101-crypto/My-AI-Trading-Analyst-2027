@@ -1,4 +1,3 @@
-
 import express from "express";
 import { GoogleGenAI } from "@google/genai";
 import path from "path";
@@ -21,7 +20,7 @@ const ai = apiKey ? new GoogleGenAI({ apiKey }) : null;
 const bharatStockKey = process.env.BHARATSTOCK_API_KEY;
 const bharatStockBase = "https://bharatstockapi.com";
 
-// EMA
+// EMA SERIES
 function emaSeries(values, period) {
   if (values.length < period) return [];
 
@@ -47,7 +46,7 @@ function calculateEMA(values, period) {
   return Number(series[series.length - 1].toFixed(2));
 }
 
-// RSI - Wilder
+// RSI WILDER
 function calculateRSI(values, period = 14) {
   if (values.length <= period) return null;
 
@@ -79,7 +78,7 @@ function calculateRSI(values, period = 14) {
   return Number((100 - 100 / (1 + rs)).toFixed(2));
 }
 
-// MACD: 12, 26, 9
+// MACD 12,26,9
 function calculateMACD(values) {
   const fast = emaSeries(values, 12);
   const slow = emaSeries(values, 26);
@@ -208,6 +207,64 @@ function calculateSignal(indicators, price) {
   };
 }
 
+// GEMINI AUTOMATIC ANALYSIS
+async function generateAIAnalysis(stockData) {
+  if (!ai) {
+    return {
+      status: "unavailable",
+      report: "Gemini API key is not configured."
+    };
+  }
+
+  const prompt = `
+You are AI Stock Analyst 2027.
+
+Analyze this Indian NSE stock using the supplied historical data.
+
+STOCK DATA:
+${JSON.stringify(stockData)}
+
+INSTRUCTIONS:
+1. Reply in simple Hindi/Hinglish.
+2. Explain the overall technical condition.
+3. Explain RSI, EMA and MACD.
+4. Give bullish and bearish factors.
+5. Explain possible risks.
+6. Clearly mention that data is historical EOD, not live.
+7. Never invent prices, news or financial information.
+8. Never guarantee profits.
+9. Never claim to execute trades.
+10. Do not invent entry, target or stop-loss prices.
+11. If indicators disagree, clearly explain the disagreement.
+12. Treat BUY/SELL/HOLD as educational signals only.
+
+Return a detailed and easy-to-understand report.
+`;
+
+  try {
+    const response = await ai.models.generateContent({
+      model,
+      contents: prompt,
+      config: {
+        temperature: 0.3
+      }
+    });
+
+    return {
+      status: "success",
+      report: response.text || "AI report unavailable."
+    };
+
+  } catch (error) {
+    console.error("Gemini analysis error:", error.message);
+
+    return {
+      status: "error",
+      report: "Gemini analysis temporarily unavailable. Please try again."
+    };
+  }
+}
+
 // HOME PAGE
 app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "index.html"));
@@ -223,6 +280,7 @@ app.get("/api/health", (req, res) => {
     macdSignalLine: true,
     macdHistogram: true,
     signalEngine: true,
+    automaticAIAnalysis: true,
     brokerRoutes: true,
     service: "AI Stock Analyst 2027"
   });
@@ -237,6 +295,7 @@ app.post("/api/indicators", (req, res) => {
       success: true,
       indicators
     });
+
   } catch (error) {
     res.status(400).json({
       success: false,
@@ -263,8 +322,10 @@ app.post("/api/signal", (req, res) => {
       reason: result.reason,
       indicators,
       liveData: false,
-      disclaimer: "Educational technical signal only. Not a trade recommendation."
+      disclaimer:
+        "Educational technical signal only. Not a trade recommendation."
     });
+
   } catch (error) {
     res.status(400).json({
       success: false,
@@ -273,7 +334,7 @@ app.post("/api/signal", (req, res) => {
   }
 });
 
-// BHARATSTOCK NSE EOD MARKET DATA
+// BHARATSTOCK NSE EOD + AUTOMATIC GEMINI ANALYSIS
 app.get("/api/market/:symbol", async (req, res) => {
   try {
     if (!bharatStockKey) {
@@ -317,16 +378,14 @@ app.get("/api/market/:symbol", async (req, res) => {
       );
 
       return res.status(
-        providerResponse.status === 401 ? 502 :
-        providerResponse.status === 429 ? 429 :
-        providerResponse.status === 404 ? 404 : 502
+        providerResponse.status === 429 ? 429 : 502
       ).json({
         success: false,
         error:
           providerResponse.status === 401
-            ? "BharatStock API key is invalid. Check your Render environment variable."
+            ? "BharatStock API key is invalid."
             : providerResponse.status === 429
-            ? "BharatStock daily request limit reached."
+            ? "BharatStock request limit reached."
             : providerResponse.status === 404
             ? "Stock symbol not found."
             : "Market data provider request failed."
@@ -343,8 +402,6 @@ app.get("/api/market/:symbol", async (req, res) => {
       });
     }
 
-    // Provider returns newest first.
-    // Indicators need oldest first.
     const rows = providerData.data
       .filter(row =>
         row &&
@@ -371,20 +428,30 @@ app.get("/api/market/:symbol", async (req, res) => {
     const indicators = calculateIndicators(candles);
     const price = candles[candles.length - 1].close;
     const result = calculateSignal(indicators, price);
+    const tradeDate = rows[rows.length - 1].trade_date;
 
-    res.json({
-      success: true,
-      source: "BharatStock",
-      exchange: "NSE",
+    const stockData = {
       symbol,
+      exchange: "NSE",
       price,
-      tradeDate: rows[rows.length - 1].trade_date,
-      dataType: "EOD",
+      tradeDate,
+      dataType: "Historical EOD",
       liveData: false,
       candlesReceived: candles.length,
       signal: result.signal,
       reason: result.reason,
-      indicators,
+      indicators
+    };
+
+    // AUTOMATIC GEMINI REPORT
+    const aiResult = await generateAIAnalysis(stockData);
+
+    res.json({
+      success: true,
+      source: "BharatStock",
+      ...stockData,
+      aiAnalysisStatus: aiResult.status,
+      aiAnalysis: aiResult.report,
       disclaimer:
         "Historical end-of-day data. Educational analysis only, not a trade recommendation."
     });
@@ -402,7 +469,7 @@ app.get("/api/market/:symbol", async (req, res) => {
   }
 });
 
-// GEMINI STOCK ANALYSIS
+// GEMINI STOCK ANALYSIS API
 app.post("/api/analyze", async (req, res) => {
   try {
     if (!ai) {
@@ -502,6 +569,7 @@ Return valid JSON:
 
   } catch (error) {
     console.error("Analysis error:", error.message);
+
     res.status(500).json({
       error: "Stock analysis failed. Check server logs."
     });
@@ -542,7 +610,9 @@ Never claim to execute trades.
 
 User question: ${message.trim()}
 `,
-      config: { temperature: 0.5 }
+      config: {
+        temperature: 0.5
+      }
     });
 
     res.json({
@@ -551,6 +621,7 @@ User question: ${message.trim()}
 
   } catch (error) {
     console.error("Chat error:", error.message);
+
     res.status(500).json({
       error: "AI chat failed. Please try again."
     });
