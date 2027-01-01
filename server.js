@@ -326,6 +326,16 @@ app.get("/", (req, res) => {
 });
 
 // ===============================
+// LOGO IMAGE
+// ===============================
+
+app.get("/Screenshot_20261227_102324.jpg", (req, res) => {
+  res.sendFile(
+    path.join(__dirname, "Screenshot_20261227_102324.jpg")
+  );
+});
+
+// ===============================
 // HEALTH CHECK
 // ===============================
 
@@ -463,7 +473,6 @@ app.get("/api/market/:symbol", async (req, res) => {
       });
     }
 
-    // Validate, sort and remove duplicate dates
     const dateMap = new Map();
 
     for (const row of providerData.data) {
@@ -497,7 +506,6 @@ app.get("/api/market/:symbol", async (req, res) => {
       });
     }
 
-    // Closing price series
     const candles = rows.map(row => ({
       close: Number(row.close)
     }));
@@ -510,7 +518,6 @@ app.get("/api/market/:symbol", async (req, res) => {
 
     const tradeDate = rows[rows.length - 1].trade_date;
 
-    // Candlestick chart OHLC
     const chartCandles = rows
       .map(row => {
         const open = Number(row.open);
@@ -537,7 +544,6 @@ app.get("/api/market/:symbol", async (req, res) => {
       })
       .filter(Boolean);
 
-    // Debug information for EMA verification
     const emaDebug = {
       firstFiveCloses: candles.slice(0, 5).map(c => c.close),
       lastTenCloses: candles.slice(-10).map(c => c.close),
