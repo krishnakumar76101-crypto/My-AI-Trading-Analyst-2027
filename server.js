@@ -1,5 +1,7 @@
 import express from "express";
 import { GoogleGenAI } from "@google/genai";
+import admin from "firebase-admin";
+import { Resend } from "resend";
 import path from "path";
 import { fileURLToPath } from "url";
 import brokersRouter from "./brokers.js";
@@ -13,12 +15,57 @@ const __dirname = path.dirname(__filename);
 app.use(express.json({ limit: "100kb" }));
 app.use("/api/brokers", brokersRouter);
 
+// ===============================
+// GEMINI AI CONFIGURATION
+// ===============================
+
 const apiKey = process.env.GEMINI_API_KEY;
 const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const ai = apiKey ? new GoogleGenAI({ apiKey }) : null;
 
+// ===============================
+// BHARATSTOCK CONFIGURATION
+// ===============================
+
 const bharatStockKey = process.env.BHARATSTOCK_API_KEY;
 const bharatStockBase = "https://bharatstockapi.com";
+
+// ===============================
+// FIREBASE ADMIN CONFIGURATION
+// ===============================
+
+let firebaseAuth = null;
+let firestore = null;
+let firebaseStatus = "not_configured";
+
+try {
+  const serviceAccountText = process.env.FIREBASE_SERVICE_ACCOUNT;
+
+  if (serviceAccountText) {
+    const serviceAccount = JSON.parse(serviceAccountText);
+
+    if (admin.apps.length === 0) {
+      admin.initializeApp({
+        credential: admin.credential.cert(serviceAccount)
+      });
+    }
+
+    firebaseAuth = admin.auth();
+    firestore = admin.firestore();
+    firebaseStatus = "connected";
+  }
+} catch (error) {
+  firebaseStatus = "error";
+  console.error("Firebase initialization error:", error.message);
+}
+
+// ===============================
+// RESEND EMAIL CONFIGURATION
+// ===============================
+
+const resend = process.env.RESEND_API_KEY
+  ? new Resend(process.env.RESEND_API_KEY)
+  : null;
 
 // ===============================
 // DATA VALIDATION
@@ -173,7 +220,6 @@ function calculateIndicators(candles) {
 
   return {
     candlesReceived: closes.length,
-
     RSI14: rsi,
     EMA9: ema9,
     EMA20: ema20,
@@ -273,7 +319,6 @@ function calculateAdvancedPlan(rows, indicators, price, signal) {
   const support = lows.length ? Math.min(...lows) : null;
   const resistance = highs.length ? Math.max(...highs) : null;
 
-  // ATR calculation
   const trueRanges = [];
 
   for (let i = Math.max(1, rows.length - 15); i < rows.length; i++) {
@@ -304,7 +349,6 @@ function calculateAdvancedPlan(rows, indicators, price, signal) {
     ? trueRanges.reduce((a, b) => a + b, 0) / trueRanges.length
     : null;
 
-  // Technical alignment score
   let score = 0;
 
   if (indicators.EMA20 !== null) {
@@ -465,6 +509,9 @@ app.get("/api/health", (req, res) => {
     status: "online",
     aiConfigured: Boolean(ai),
     bharatStockConfigured: Boolean(bharatStockKey),
+    firebaseConfigured: Boolean(firebaseAuth),
+    firebaseStatus,
+    emailServiceConfigured: Boolean(resend),
     indicatorsEngine: true,
     macdSignalLine: true,
     macdHistogram: true,
@@ -476,8 +523,68 @@ app.get("/api/health", (req, res) => {
     chartCandles: true,
     brokerRoutes: true,
     service: "AI Stock Analyst 2027",
-    version: "6.0"
+    version: "7.0"
   });
+});
+
+// ===============================
+// FIREBASE LOGIN SESSION
+// ===============================
+
+app.post("/api/auth/session", async (req, res) => {
+  try {
+    if (!firebaseAuth || !firestore) {
+      return res.status(503).json({
+        success: false,
+        error: "Firebase is not configured."
+      });
+    }
+
+    const token = req.headers.authorization?.replace(
+      /^Bearer\s+/i,
+      ""
+    );
+
+    if (!token || token.length > 10000) {
+      return res.status(401).json({
+        success: false,
+        error: "Valid login token is required."
+      });
+    }
+
+    const decoded = await firebaseAuth.verifyIdToken(token);
+
+    const userRef = firestore
+      .collection("users")
+      .doc(decoded.uid);
+
+    await userRef.set({
+      uid: decoded.uid,
+      email: decoded.email || null,
+      phone: decoded.phone_number || null,
+      name: decoded.name || null,
+      lastLogin: admin.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
+
+    res.json({
+      success: true,
+      message: "Login verified successfully.",
+      user: {
+        uid: decoded.uid,
+        email: decoded.email || null,
+        phone: decoded.phone_number || null,
+        name: decoded.name || null
+      }
+    });
+
+  } catch (error) {
+    console.error("Firebase login error:", error.message);
+
+    res.status(401).json({
+      success: false,
+      error: "Login verification failed."
+    });
+  }
 });
 
 // ===============================
@@ -734,114 +841,6 @@ app.get("/api/market/:symbol", async (req, res) => {
 // GEMINI ANALYZE API
 // ===============================
 
-app.post("/api/analyze", async (req, res) => {
-  try {
-    if (!ai) {
-      return res.status(503).json({
-        error: "Gemini API key is missing."
-      });
-    }
-
-    const {
-      market, symbol, price, mode,
-      rsi, ema9, ema20, ema50, ema200,
-      macd, extra, candles
-    } = req.body || {};
-
-    if (
-      typeof symbol !== "string" ||
-      !symbol.trim() ||
-      symbol.length > 30
-    ) {
-      return res.status(400).json({
-        error: "Enter a valid stock symbol."
-      });
-    }
-
-    let indicators = null;
-
-    if (candles !== undefined) {
-      indicators = calculateIndicators(candles);
-    }
-
-    const stockData = {
-      market: String(market || "NSE").slice(0, 10),
-      symbol: symbol.trim().toUpperCase(),
-      price: price ?? "Not provided",
-      mode: String(mode || "Analysis Only"),
-      RSI: indicators?.RSI14 ?? rsi ?? "Not provided",
-      EMA9: indicators?.EMA9 ?? ema9 ?? "Not provided",
-      EMA20: indicators?.EMA20 ?? ema20 ?? "Not provided",
-      EMA50: indicators?.EMA50 ?? ema50 ?? "Not provided",
-      EMA200: indicators?.EMA200 ?? ema200 ?? "Not provided",
-      MACD: indicators?.MACD ?? macd ?? "Not provided",
-      additionalInformation: String(extra || "").slice(0, 3000)
-    };
-
-    const prompt = `
-You are AI Stock Analyst 2027.
-Analyze this supplied stock data:
-${JSON.stringify(stockData)}
-
-Rules:
-- Reply in simple Hindi/Hinglish.
-- Explain RSI, EMA and MACD.
-- Never invent prices or news.
-- Never guarantee profit.
-- Never execute trades.
-- Explain risks clearly.
-- Do not invent entry, target or stop-loss.
-- If data is insufficient, use REVIEW.
-
-Return valid JSON:
-{
-  "signal": "BUY / SELL / HOLD / REVIEW",
-  "entry": null,
-  "target": null,
-  "stopLoss": null,
-  "analysis": "Hindi analysis",
-  "risk": "Risk explanation"
-}
-`;
-
-    const response = await ai.models.generateContent({
-      model,
-      contents: prompt,
-      config: {
-        responseMimeType: "application/json",
-        temperature: 0.3
-      }
-    });
-
-    const result = JSON.parse(response.text || "{}");
-    const allowed = ["BUY", "SELL", "HOLD", "REVIEW"];
-
-    res.json({
-      signal: allowed.includes(result.signal)
-        ? result.signal
-        : "REVIEW",
-      entry: result.entry ?? "--",
-      target: result.target ?? "--",
-      stopLoss: result.stopLoss ?? "--",
-      indicators,
-      liveData: false,
-      analysis: String(result.analysis || "Analysis unavailable") +
-        "\n\nRisk: " +
-        String(result.risk || "Verify information independently.")
-    });
-
-  } catch (error) {
-    console.error("Analysis error:", error.message);
-
-    res.status(500).js
-        res.status(500).json({
-      success: false,
-      error: "Analysis failed",
-      details: error.message
-    });
-  }
-});
-
 app.post("/api/chat", async (req, res) => {
   try {
     if (!ai) {
@@ -851,17 +850,17 @@ app.post("/api/chat", async (req, res) => {
       });
     }
 
-    const message = String(req.body.message || "").trim();
+    const message = String(req.body?.message || "").trim();
 
-    if (!message) {
+    if (!message || message.length > 4000) {
       return res.status(400).json({
         success: false,
-        error: "Message is required"
+        error: "Message is required and must be under 4000 characters."
       });
     }
 
     const response = await ai.models.generateContent({
-      model: GEMINI_MODEL,
+      model,
       contents: message
     });
 
@@ -869,6 +868,7 @@ app.post("/api/chat", async (req, res) => {
       success: true,
       reply: response.text || "No response from AI"
     });
+
   } catch (error) {
     console.error("Chat error:", error.message);
 
@@ -878,8 +878,4 @@ app.post("/api/chat", async (req, res) => {
       details: error.message
     });
   }
-});
-
-app.listen(PORT, () => {
-  console.log("AI Stock Analyst running on port " + PORT);
 });
