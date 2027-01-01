@@ -1,3 +1,4 @@
+
 import express from "express";
 import { GoogleGenAI } from "@google/genai";
 import path from "path";
@@ -32,7 +33,7 @@ function emaSeries(values, period) {
   result.push(ema);
 
   for (let i = period; i < values.length; i++) {
-    ema = (values[i] - ema) * multiplier + ema;
+    ema = (values[i] - ema) * multiplier + ema * (1 - multiplier);
     result.push(ema);
   }
 
@@ -134,18 +135,41 @@ function getCloses(candles) {
   return closes;
 }
 
-// TECHNICAL INDICATORS
+// TECHNICAL INDICATORS WITH COMPATIBILITY ALIASES
 function calculateIndicators(candles) {
   const closes = getCloses(candles);
 
+  const rsi = calculateRSI(closes, 14);
+  const ema9 = calculateEMA(closes, 9);
+  const ema20 = calculateEMA(closes, 20);
+  const ema50 = calculateEMA(closes, 50);
+  const ema200 = calculateEMA(closes, 200);
+  const macdData = calculateMACD(closes);
+
   return {
     candlesReceived: closes.length,
-    RSI14: calculateRSI(closes, 14),
-    EMA9: calculateEMA(closes, 9),
-    EMA20: calculateEMA(closes, 20),
-    EMA50: calculateEMA(closes, 50),
-    EMA200: calculateEMA(closes, 200),
-    MACD: calculateMACD(closes)
+
+    // Original uppercase fields
+    RSI14: rsi,
+    EMA9: ema9,
+    EMA20: ema20,
+    EMA50: ema50,
+    EMA200: ema200,
+    MACD: macdData,
+
+    // Lowercase fields for frontend compatibility
+    rsi14: rsi,
+    ema9,
+    ema20,
+    ema50,
+    ema200,
+
+    macd: macdData?.macd ?? null,
+    macdSignal: macdData?.signal ?? null,
+    macdHistogram: macdData?.histogram ?? null,
+
+    // Additional readable structure
+    macdDetails: macdData
   };
 }
 
@@ -283,7 +307,8 @@ app.get("/api/health", (req, res) => {
     automaticAIAnalysis: true,
     chartCandles: true,
     brokerRoutes: true,
-    service: "AI Stock Analyst 2027"
+    service: "AI Stock Analyst 2027",
+    version: "4.0"
   });
 });
 
@@ -422,13 +447,12 @@ app.get("/api/market/:symbol", async (req, res) => {
       });
     }
 
-    // Closing prices used for indicators
+    // Closing prices for indicators
     const candles = rows.map(row => ({
       close: Number(row.close)
     }));
 
-    // Actual OHLC data used for candlestick chart.
-    // Rows without all four valid OHLC values are excluded from chart data.
+    // Actual OHLC data for candlestick chart
     const chartCandles = rows
       .map(row => {
         const open = Number(row.open);
@@ -480,7 +504,6 @@ app.get("/api/market/:symbol", async (req, res) => {
       source: "BharatStock",
       ...stockData,
 
-      // Chart data: actual OHLC values only
       chartDataAvailable: chartCandles.length > 0,
       chartCandles,
 
