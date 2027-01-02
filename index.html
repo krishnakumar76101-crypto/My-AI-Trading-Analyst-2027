@@ -9,48 +9,231 @@
 <meta name="theme-color" content="#080d18">
 
 <link rel="icon" type="image/jpeg" href="/Screenshot_20261227_102324.jpg">
-<script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
+
+<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
 
 <style>
 *{box-sizing:border-box}
-body{margin:0;padding:15px;background:#080d18;color:#eef4ff;font-family:Arial,sans-serif}
+
+body{
+ margin:0;
+ padding:15px;
+ background:#080d18;
+ color:#eef4ff;
+ font-family:Arial,sans-serif;
+}
+
 .container{max-width:950px;margin:auto}
+
 header{text-align:center;padding:20px 5px}
-.founder-tag{display:inline-flex;flex-direction:column;align-items:center;background:#101b30;border:1px solid #42d9ff;border-radius:9px;padding:7px 22px;margin-bottom:16px;box-shadow:0 0 14px #087ed055}
-.founder-tag span{color:#42d9ff;font-size:10px;letter-spacing:2px;font-weight:bold}
-.founder-tag strong{color:white;font-size:16px;margin-top:3px}
-.brand-logo{width:125px;height:125px;object-fit:contain;display:block;margin:0 auto 10px;filter:drop-shadow(0 0 12px #087ed055)}
+
+.founder-tag{
+ display:inline-flex;
+ flex-direction:column;
+ align-items:center;
+ background:#101b30;
+ border:1px solid #42d9ff;
+ border-radius:9px;
+ padding:7px 22px;
+ margin-bottom:16px;
+ box-shadow:0 0 14px #087ed055;
+}
+
+.founder-tag span{
+ color:#42d9ff;
+ font-size:10px;
+ letter-spacing:2px;
+ font-weight:bold;
+}
+
+.founder-tag strong{
+ color:white;
+ font-size:16px;
+ margin-top:3px;
+}
+
+.brand-logo{
+ width:125px;
+ height:125px;
+ object-fit:contain;
+ display:block;
+ margin:0 auto 10px;
+ filter:drop-shadow(0 0 12px #087ed055);
+}
+
 h1{color:#42d9ff;font-size:27px;margin:5px}
-.subtitle{color:#9aaac5;font-size:13px;line-height:1.6}
-.card{background:#111b2d;border:1px solid #263750;border-radius:13px;padding:16px;margin:14px 0}
+
+.subtitle{
+ color:#9aaac5;
+ font-size:13px;
+ line-height:1.6;
+}
+
+.card{
+ background:#111b2d;
+ border:1px solid #263750;
+ border-radius:13px;
+ padding:16px;
+ margin:14px 0;
+}
+
 h2{font-size:17px;color:#42d9ff;margin-top:0}
-input,button,select{width:100%;padding:13px;margin:6px 0;border-radius:8px;border:1px solid #354965;background:#091323;color:white;font-size:15px}
-button{background:#087ed0;border:0;font-weight:bold;cursor:pointer}
-button:disabled{opacity:.55}
+
+input,button,select{
+ width:100%;
+ padding:13px;
+ margin:6px 0;
+ border-radius:8px;
+ border:1px solid #354965;
+ background:#091323;
+ color:white;
+ font-size:15px;
+}
+
+button{
+ background:#087ed0;
+ border:0;
+ font-weight:bold;
+ cursor:pointer;
+}
+
+button:disabled{opacity:.55;cursor:not-allowed}
+
 .secondary-btn{background:#253750}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.stat{background:#091323;padding:12px;border-radius:9px;border:1px solid #25364d;min-width:0}
-.stat small{display:block;color:#9aabc5;margin-bottom:7px}
-.stat strong{font-size:17px;overflow-wrap:anywhere}
-.chart{width:100%;height:280px;min-height:250px;background:#091323;border-radius:8px;overflow:hidden}
-.status{font-size:13px;color:#a9bbd3;line-height:1.6;overflow-wrap:anywhere}
+
+.grid{
+ display:grid;
+ grid-template-columns:repeat(2,1fr);
+ gap:10px;
+}
+
+.stat{
+ background:#091323;
+ padding:12px;
+ border-radius:9px;
+ border:1px solid #25364d;
+ min-width:0;
+}
+
+.stat small{
+ display:block;
+ color:#9aabc5;
+ margin-bottom:7px;
+}
+
+.stat strong{
+ font-size:17px;
+ overflow-wrap:anywhere;
+}
+
+.chart{
+ width:100%;
+ height:280px;
+ min-height:250px;
+ background:#091323;
+ border-radius:8px;
+ overflow:hidden;
+}
+
+.status{
+ font-size:13px;
+ color:#a9bbd3;
+ line-height:1.6;
+ overflow-wrap:anywhere;
+}
+
 .good{color:#36df9b}
 .bad{color:#ff7474}
-.report{white-space:pre-wrap;line-height:1.7;color:#e0eaff;overflow-wrap:anywhere}
+
+.report{
+ white-space:pre-wrap;
+ line-height:1.7;
+ color:#e0eaff;
+ overflow-wrap:anywhere;
+}
+
 .section-title{margin:22px 0 8px;color:#42d9ff}
-.disclaimer{font-size:12px;color:#91a0b8;line-height:1.6}
-.plan-note{color:#a9bbd3;font-size:12px;line-height:1.6;margin-top:12px}
-.plan-status{color:#42d9ff;font-weight:bold;margin:12px 0;font-size:14px}
-footer{text-align:center;color:#71829d;font-size:12px;padding:20px}
-.auth-card{border:1px solid #42d9ff;box-shadow:0 0 18px #087ed022}
+
+.disclaimer{
+ font-size:12px;
+ color:#91a0b8;
+ line-height:1.6;
+}
+
+.plan-note{
+ color:#a9bbd3;
+ font-size:12px;
+ line-height:1.6;
+ margin-top:12px;
+}
+
+.plan-status{
+ color:#42d9ff;
+ font-weight:bold;
+ margin:12px 0;
+ font-size:14px;
+}
+
+footer{
+ text-align:center;
+ color:#71829d;
+ font-size:12px;
+ padding:20px;
+}
+
+.auth-card{
+ border:1px solid #42d9ff;
+ box-shadow:0 0 18px #087ed022;
+}
+
 .auth-card h2{text-align:center}
-.auth-intro{text-align:center;color:#9aaac5;font-size:13px;line-height:1.6}
-.auth-divider{text-align:center;color:#71829d;font-size:12px;margin:12px}
-.auth-message{font-size:13px;line-height:1.5;min-height:20px;color:#42d9ff;overflow-wrap:anywhere}
+
+.auth-intro{
+ text-align:center;
+ color:#9aaac5;
+ font-size:13px;
+ line-height:1.6;
+}
+
+.auth-divider{
+ text-align:center;
+ color:#71829d;
+ font-size:12px;
+ margin:12px;
+}
+
+.auth-message{
+ font-size:13px;
+ line-height:1.5;
+ min-height:20px;
+ color:#42d9ff;
+ overflow-wrap:anywhere;
+}
+
 .auth-hidden{display:none!important}
-.referral-progress{height:10px;background:#25364d;border-radius:20px;overflow:hidden;margin:10px 0}
-.referral-progress div{height:100%;width:0;background:#16c784;transition:width .3s}
-.profile-line{color:#a9bbd3;font-size:13px;overflow-wrap:anywhere;line-height:1.7}
+
+.referral-progress{
+ height:10px;
+ background:#25364d;
+ border-radius:20px;
+ overflow:hidden;
+ margin:10px 0;
+}
+
+.referral-progress div{
+ height:100%;
+ width:0;
+ background:#16c784;
+ transition:width .3s;
+}
+
+.profile-line{
+ color:#a9bbd3;
+ font-size:13px;
+ overflow-wrap:anywhere;
+ line-height:1.7;
+}
+
 @media(max-width:520px){
  body{padding:10px}
  h1{font-size:23px}
@@ -70,17 +253,26 @@ footer{text-align:center;color:#71829d;font-size:12px;padding:20px}
   <span>FOUNDER</span>
   <strong>Krish</strong>
  </div>
- <img src="/Screenshot_20261227_102324.jpg"
-      class="brand-logo" alt="AI Stock Analyst Logo">
+
+ <img
+  src="/Screenshot_20261227_102324.jpg"
+  class="brand-logo"
+  alt="AI Stock Analyst Logo"
+ >
+
  <h1>AI STOCK ANALYST</h1>
+
  <div class="subtitle">
   Market Intelligence 2027 | AI Powered Indian Stock Market Analysis
  </div>
 </header>
 
 <!-- LOGIN SCREEN -->
+
 <section id="authScreen" class="card auth-card">
+
  <h2>Welcome to AI Stock Analyst</h2>
+
  <p class="auth-intro">
   Login or create your free account to access AI Stock Market Analysis.
  </p>
@@ -89,11 +281,16 @@ footer{text-align:center;color:#71829d;font-size:12px;padding:20px}
   CONTINUE WITH GOOGLE
  </button>
 
- <div class="auth-divider">OR LOGIN WITH MOBILE NUMBER</div>
+ <div class="auth-divider">
+  OR LOGIN WITH MOBILE NUMBER
+ </div>
 
- <input id="phoneInput" type="tel"
-        placeholder="+91 9876543210"
-        autocomplete="tel">
+ <input
+  id="phoneInput"
+  type="tel"
+  placeholder="+91 9876543210"
+  autocomplete="tel"
+ >
 
  <div id="recaptcha-container"></div>
 
@@ -101,36 +298,64 @@ footer{text-align:center;color:#71829d;font-size:12px;padding:20px}
   SEND MOBILE OTP
  </button>
 
- <input id="phoneOtpInput" class="auth-hidden"
-        type="text" inputmode="numeric"
-        maxlength="6" placeholder="Enter 6-digit mobile OTP">
+ <input
+  id="phoneOtpInput"
+  class="auth-hidden"
+  type="text"
+  inputmode="numeric"
+  maxlength="6"
+  placeholder="Enter 6-digit mobile OTP"
+ >
 
- <button id="verifyPhoneOtpButton" class="auth-hidden" type="button">
+ <button
+  id="verifyPhoneOtpButton"
+  class="auth-hidden"
+  type="button"
+ >
   VERIFY MOBILE OTP
  </button>
 
- <div class="auth-divider">OR LOGIN WITH GMAIL OTP</div>
+ <div class="auth-divider">
+  OR LOGIN WITH GMAIL OTP
+ </div>
 
- <input id="emailInput" type="email"
-        placeholder="Enter your Gmail address"
-        autocomplete="email">
+ <input
+  id="emailInput"
+  type="email"
+  placeholder="Enter your Gmail address"
+  autocomplete="email"
+ >
 
  <button id="sendEmailOtpButton" type="button">
   SEND GMAIL OTP
  </button>
 
- <input id="emailOtpInput" class="auth-hidden"
-        type="text" inputmode="numeric"
-        maxlength="6" placeholder="Enter 6-digit Gmail OTP">
+ <input
+  id="emailOtpInput"
+  class="auth-hidden"
+  type="text"
+  inputmode="numeric"
+  maxlength="6"
+  placeholder="Enter 6-digit Gmail OTP"
+ >
 
- <button id="verifyEmailOtpButton" class="auth-hidden" type="button">
+ <button
+  id="verifyEmailOtpButton"
+  class="auth-hidden"
+  type="button"
+ >
   VERIFY GMAIL OTP
  </button>
 
- <div class="auth-divider">HAVE A REFERRAL CODE?</div>
+ <div class="auth-divider">
+  HAVE A REFERRAL CODE?
+ </div>
 
- <input id="referralInput" type="text"
-        placeholder="Enter referral code (optional)">
+ <input
+  id="referralInput"
+  type="text"
+  placeholder="Enter referral code (optional)"
+ >
 
  <div id="authMessage" class="auth-message">
   Choose your preferred login method.
@@ -140,19 +365,21 @@ footer{text-align:center;color:#71829d;font-size:12px;padding:20px}
   By continuing, you agree to use this platform for educational
   market analysis. Never share your OTP with anyone.
  </p>
+
 </section>
 
-<!-- DASHBOARD: visible only after successful login -->
-<main id="dashboard" class="auth-hidden">
+<!-- DASHBOARD -->
 
-<!-- PART 2 STARTS HERE -->
+<main id="dashboard" class="auth-hidden">
 
 <!-- SUBSCRIPTION SECTION -->
 
 <div class="card">
+
  <h2>My Subscription</h2>
 
  <div class="grid">
+
   <div class="stat">
    <small>Current Plan</small>
    <strong id="currentPlan">Free</strong>
@@ -162,20 +389,27 @@ footer{text-align:center;color:#71829d;font-size:12px;padding:20px}
    <small>Subscription Status</small>
    <strong id="subscriptionStatus">Active</strong>
   </div>
+
  </div>
 
  <p class="profile-line" id="userProfile">
   Loading account information...
  </p>
 
- <button type="button" id="refreshSubscriptionButton" class="secondary-btn">
+ <button
+  type="button"
+  id="refreshSubscriptionButton"
+  class="secondary-btn"
+ >
   REFRESH SUBSCRIPTION
  </button>
+
 </div>
 
 <!-- REFERRAL REWARD -->
 
 <div class="card">
+
  <h2>Invite 10 Friends & Get Pro Free</h2>
 
  <p class="status">
@@ -183,7 +417,9 @@ footer{text-align:center;color:#71829d;font-size:12px;padding:20px}
  </p>
 
  <div class="stat">
+
   <small>Verified Referrals</small>
+
   <strong id="referralCount">0 / 10</strong>
 
   <div class="referral-progress">
@@ -193,17 +429,27 @@ footer{text-align:center;color:#71829d;font-size:12px;padding:20px}
   <div class="status" id="referralStatus">
    Invite friends to unlock your reward.
   </div>
+
  </div>
 
  <p class="status">Your Referral Code</p>
- <input id="myReferralCode" type="text" readonly
-        placeholder="Loading referral code...">
+
+ <input
+  id="myReferralCode"
+  type="text"
+  readonly
+  placeholder="Loading referral code..."
+ >
 
  <button type="button" id="copyReferralButton">
   COPY REFERRAL CODE
  </button>
 
- <button type="button" id="shareReferralButton" class="secondary-btn">
+ <button
+  type="button"
+  id="shareReferralButton"
+  class="secondary-btn"
+ >
   SHARE REFERRAL LINK
  </button>
 
@@ -211,1124 +457,1809 @@ footer{text-align:center;color:#71829d;font-size:12px;padding:20px}
   Only verified and accepted referrals count.
   Self-referrals and duplicate accounts are not eligible.
  </p>
+
 </div>
 
-<!-- AVAILABLE PLANS -->
+<!-- PART 2 CONTINUES BELOW -->
+ <!-- ================================
+     PART 2 START
+================================ -->
 
-<div class="card">
- <h2>Choose Your Subscription</h2>
-
- <div class="stat">
-  <small>Basic Plan</small>
-  <strong>FREE</strong>
-  <p class="status">
-   Basic access to educational stock analysis.
-  </p>
- </div>
-
- <div class="stat">
-  <small>Pro Plan</small>
-  <strong>₹299 First Month</strong>
-  <p class="status">
-   Then ₹499/month as planned.
-  </p>
-  <p class="plan-note">
-   Advanced AI analysis and additional features.
-  </p>
-  <button type="button" id="proSubscribeButton">
-   PRO SUBSCRIPTION
-  </button>
- </div>
-
- <div class="stat">
-  <small>Premium Plan</small>
-  <strong>₹1,499/month</strong>
-  <p class="status">
-   Premium plan details will be available after launch.
-  </p>
-  <button type="button" id="premiumSubscribeButton" class="secondary-btn">
-   PREMIUM SUBSCRIPTION
-  </button>
- </div>
-
- <p class="plan-note">
-  Payment processing is not connected yet.
-  No payment will be collected through these buttons currently.
- </p>
-</div>
-
-<!-- ACCOUNT LOGOUT -->
-
-<div class="card">
- <h2>My Account</h2>
- <div id="accountEmail" class="profile-line">--</div>
-
- <button type="button" id="logoutButton" class="secondary-btn">
-  LOGOUT
- </button>
-</div>
-
-<!-- MARKET STATUS -->
-
-<div class="card">
- <h2>Market & Broker Status</h2>
- <div id="serverStatus" class="status">Checking server...</div>
- <div id="brokerStatus" class="status">Checking broker status...</div>
-</div>
-
-<!-- STOCK SEARCH -->
-
-<div class="card">
- <h2>Search Indian Stock</h2>
-
- <input id="symbolInput" type="text"
-        value="RELIANCE"
-        placeholder="Enter NSE symbol e.g. RELIANCE">
-
- <button id="searchButton" type="button">
-  SEARCH STOCK
- </button>
-
- <div id="searchStatus" class="status">
-  Enter a stock symbol to begin.
- </div>
-</div>
-
-<!-- STOCK OVERVIEW -->
-
-<div class="card">
- <h2>Stock Overview</h2>
-
- <div class="grid">
-  <div class="stat">
-   <small>Stock Symbol</small>
-   <strong id="stockSymbol">--</strong>
+<section class="panel" id="subscriptionPlans">
+  <div class="section-heading">
+    <div>
+      <h2>Subscription Plans</h2>
+      <p>Choose the plan that suits your analysis needs.</p>
+    </div>
   </div>
 
-  <div class="stat">
-   <small>Latest Price</small>
-   <strong id="stockPrice">--</strong>
+  <div class="plans-grid">
+    <div class="plan-card">
+      <h3>Basic</h3>
+      <div class="plan-price">₹0 <small>/ free</small></div>
+      <ul>
+        <li>Stock market analysis</li>
+        <li>Technical indicators</li>
+        <li>Basic AI report</li>
+        <li>Historical market data</li>
+      </ul>
+      <button class="secondary-btn" type="button" disabled>
+        Current Free Plan
+      </button>
+    </div>
+
+    <div class="plan-card featured-plan">
+      <span class="plan-tag">POPULAR</span>
+      <h3>Pro</h3>
+      <div class="plan-price">₹299 <small>first month</small></div>
+      <p class="muted">Then ₹499/month</p>
+      <ul>
+        <li>Advanced AI analysis</li>
+        <li>Support and resistance</li>
+        <li>Entry, stop-loss and targets</li>
+        <li>Advanced technical reports</li>
+      </ul>
+      <button class="primary-btn" id="proPlanButton" type="button">
+        Get Pro
+      </button>
+    </div>
+
+    <div class="plan-card">
+      <h3>Premium</h3>
+      <div class="plan-price">₹1,499 <small>/ month</small></div>
+      <ul>
+        <li>All Pro features</li>
+        <li>Detailed AI reports</li>
+        <li>Advanced market insights</li>
+        <li>Priority analysis features</li>
+      </ul>
+      <button class="secondary-btn" id="premiumPlanButton" type="button">
+        Get Premium
+      </button>
+    </div>
   </div>
 
-  <div class="stat">
-   <small>Trade Date</small>
-   <strong id="tradeDate">--</strong>
+  <p class="small-note">
+    Payment gateway is not connected yet. Subscription buttons do not
+    charge money or activate a paid plan.
+  </p>
+</section>
+
+<section class="panel" id="accountPanel">
+  <div class="section-heading">
+    <div>
+      <h2>My Account</h2>
+      <p>Your signed-in account details.</p>
+    </div>
+    <button class="secondary-btn" id="logoutButton" type="button">
+      Logout
+    </button>
   </div>
 
-  <div class="stat">
-   <small>Market Data</small>
-   <strong id="marketMode">--</strong>
+  <div class="account-details">
+    <div>
+      <span class="muted">Email</span>
+      <strong id="accountEmail">Not signed in</strong>
+    </div>
+    <div>
+      <span class="muted">Phone</span>
+      <strong id="accountPhone">Not available</strong>
+    </div>
+    <div>
+      <span class="muted">Subscription</span>
+      <strong id="accountPlan">Free</strong>
+    </div>
+    <div>
+      <span class="muted">Account status</span>
+      <strong id="accountStatus">Checking...</strong>
+    </div>
   </div>
- </div>
-</div>
+</section>
 
-<!-- TECHNICAL INDICATORS -->
+<section class="panel" id="marketStatusPanel">
+  <div class="section-heading">
+    <div>
+      <h2>Market & Server Status</h2>
+      <p>Check the current connection status of the service.</p>
+    </div>
+    <button class="secondary-btn" id="refreshStatusButton" type="button">
+      Refresh
+    </button>
+  </div>
 
-<div class="card">
- <h2>Technical Indicators</h2>
+  <div class="status-grid">
+    <div class="status-item">
+      <span>Server</span>
+      <strong id="serverStatus">Checking...</strong>
+    </div>
+    <div class="status-item">
+      <span>AI Engine</span>
+      <strong id="aiStatus">Checking...</strong>
+    </div>
+    <div class="status-item">
+      <span>Market Data</span>
+      <strong id="marketDataStatus">Checking...</strong>
+    </div>
+    <div class="status-item">
+      <span>Firebase</span>
+      <strong id="firebaseStatus">Checking...</strong>
+    </div>
+  </div>
+</section>
 
- <div class="grid">
-  <div class="stat"><small>RSI 14</small><strong id="rsiValue">--</strong></div>
-  <div class="stat"><small>EMA 9</small><strong id="ema9">--</strong></div>
-  <div class="stat"><small>EMA 20</small><strong id="ema20">--</strong></div>
-  <div class="stat"><small>EMA 50</small><strong id="ema50">--</strong></div>
-  <div class="stat"><small>EMA 200</small><strong id="ema200">--</strong></div>
-  <div class="stat"><small>MACD</small><strong id="macdValue">--</strong></div>
-  <div class="stat"><small>MACD Signal</small><strong id="macdSignal">--</strong></div>
-  <div class="stat"><small>MACD Histogram</small><strong id="macdHistogram">--</strong></div>
- </div>
-</div>
+<section class="panel" id="brokerPanel">
+  <div class="section-heading">
+    <div>
+      <h2>Broker Connection</h2>
+      <p>Broker connection status. No real orders are placed by this app.</p>
+    </div>
+  </div>
 
-<!-- ADVANCED ANALYSIS -->
+  <div class="broker-grid">
+    <div class="broker-card">
+      <h3>Upstox</h3>
+      <strong id="upstoxStatus">Checking...</strong>
+    </div>
+    <div class="broker-card">
+      <h3>Angel One</h3>
+      <strong id="angelStatus">Checking...</strong>
+    </div>
+  </div>
+</section>
 
-<div class="card">
- <h2>Advanced AI Analysis</h2>
+<section class="panel" id="stockAnalysisPanel">
+  <div class="section-heading">
+    <div>
+      <h2>Indian Stock Analysis</h2>
+      <p>Search an NSE/BSE stock symbol to analyse its available data.</p>
+    </div>
+  </div>
 
- <div id="advancedStatus" class="status">
-  Advanced analysis will appear after stock search.
- </div>
+  <div class="search-area">
+    <label for="stockSymbolInput">Stock Symbol</label>
+    <div class="search-row">
+      <input
+        id="stockSymbolInput"
+        type="text"
+        placeholder="Example: RELIANCE"
+        autocomplete="off"
+      >
+      <button class="primary-btn" id="searchStockButton" type="button">
+        Analyse Stock
+      </button>
+    </div>
+    <div class="quick-symbols">
+      <button class="symbol-btn" type="button" data-symbol="RELIANCE">RELIANCE</button>
+      <button class="symbol-btn" type="button" data-symbol="TCS">TCS</button>
+      <button class="symbol-btn" type="button" data-symbol="INFY">INFY</button>
+      <button class="symbol-btn" type="button" data-symbol="HDFCBANK">HDFCBANK</button>
+      <button class="symbol-btn" type="button" data-symbol="ICICIBANK">ICICIBANK</button>
+    </div>
+    <p id="searchStatus" class="status-message" aria-live="polite">
+      Enter a stock symbol to begin.
+    </p>
+  </div>
+</section>
 
- <div class="grid">
-  <div class="stat"><small>Technical Alignment Score</small><strong id="confidenceScore">--</strong></div>
-  <div class="stat"><small>Support</small><strong id="supportValue">--</strong></div>
-  <div class="stat"><small>Resistance</small><strong id="resistanceValue">--</strong></div>
-  <div class="stat"><small>Suggested Entry Price</small><strong id="entryPrice">--</strong></div>
-  <div class="stat"><small>Stop Loss</small><strong id="stopLoss">--</strong></div>
-  <div class="stat"><small>Target 1</small><strong id="target1">--</strong></div>
-  <div class="stat"><small>Target 2</small><strong id="target2">--</strong></div>
-  <div class="stat"><small>Risk / Reward Ratio</small><strong id="riskReward">--</strong></div>
- </div>
+<section class="panel" id="stockOverviewPanel">
+  <div class="section-heading">
+    <div>
+      <h2>Stock Overview</h2>
+      <p id="stockName">No stock selected</p>
+    </div>
+    <span class="data-mode" id="marketMode">Waiting for data</span>
+  </div>
 
- <div id="planStatus" class="plan-status">
-  Waiting for analysis...
- </div>
+  <div class="stock-price-area">
+    <div>
+      <span class="muted">Stock Symbol</span>
+      <strong id="stockSymbol">—</strong>
+    </div>
+    <div>
+      <span class="muted">Latest Price</span>
+      <strong id="stockPrice">—</strong>
+    </div>
+    <div>
+      <span class="muted">Trade Date</span>
+      <strong id="tradeDate">—</strong>
+    </div>
+    <div>
+      <span class="muted">Market Signal</span>
+      <strong id="stockSignal">—</strong>
+    </div>
+  </div>
+</section>
 
- <div id="planNote" class="plan-note">
-  The alignment score is a technical indicator score, not the probability of profit.
- </div>
-</div>
+<section class="panel" id="technicalPanel">
+  <div class="section-heading">
+    <div>
+      <h2>Technical Indicators</h2>
+      <p>Calculated from the available historical candle data.</p>
+    </div>
+  </div>
 
-<!-- GEMINI AI REPORT -->
+  <div class="indicator-grid">
+    <div class="indicator-card">
+      <span>RSI (14)</span>
+      <strong id="rsiValue">—</strong>
+      <small id="rsiSignal">Waiting for data</small>
+    </div>
+    <div class="indicator-card">
+      <span>EMA (9)</span>
+      <strong id="ema9Value">—</strong>
+    </div>
+    <div class="indicator-card">
+      <span>EMA (20)</span>
+      <strong id="ema20Value">—</strong>
+    </div>
+    <div class="indicator-card">
+      <span>EMA (50)</span>
+      <strong id="ema50Value">—</strong>
+    </div>
+    <div class="indicator-card">
+      <span>EMA (200)</span>
+      <strong id="ema200Value">—</strong>
+    </div>
+    <div class="indicator-card">
+      <span>MACD</span>
+      <strong id="macdValue">—</strong>
+      <small id="macdSignal">Waiting for data</small>
+    </div>
+    <div class="indicator-card">
+      <span>MACD Signal Line</span>
+      <strong id="macdSignalValue">—</strong>
+    </div>
+    <div class="indicator-card">
+      <span>MACD Histogram</span>
+      <strong id="macdHistogramValue">—</strong>
+    </div>
+  </div>
+</section>
 
-<div class="card">
- <h2>Automatic Gemini Report</h2>
+<section class="panel" id="advancedAnalysisPanel">
+  <div class="section-heading">
+    <div>
+      <h2>Advanced AI Trading Plan</h2>
+      <p>Technical analysis levels, not guaranteed trading recommendations.</p>
+    </div>
+    <span class="data-mode" id="planStatus">Not analysed</span>
+  </div>
 
- <div id="aiStatus" class="status">
-  Waiting for stock search...
- </div>
+  <div class="advanced-grid">
+    <div class="advanced-card">
+      <span>Alignment Score</span>
+      <strong id="alignmentScore">—</strong>
+      <small>Technical alignment, not probability</small>
+    </div>
+    <div class="advanced-card">
+      <span>Trend</span>
+      <strong id="trendValue">—</strong>
+    </div>
+    <div class="advanced-card">
+      <span>Support</span>
+      <strong id="supportValue">—</strong>
+    </div>
+    <div class="advanced-card">
+      <span>Resistance</span>
+      <strong id="resistanceValue">—</strong>
+    </div>
+    <div class="advanced-card">
+      <span>Entry Level</span>
+      <strong id="entryValue">—</strong>
+    </div>
+    <div class="advanced-card">
+      <span>Stop Loss</span>
+      <strong id="stopLossValue">—</strong>
+    </div>
+    <div class="advanced-card">
+      <span>Target 1</span>
+      <strong id="target1Value">—</strong>
+    </div>
+    <div class="advanced-card">
+      <span>Target 2</span>
+      <strong id="target2Value">—</strong>
+    </div>
+    <div class="advanced-card">
+      <span>Risk / Reward</span>
+      <strong id="riskRewardValue">—</strong>
+    </div>
+    <div class="advanced-card">
+      <span>ATR</span>
+      <strong id="atrValue">—</strong>
+    </div>
+  </div>
 
- <div id="aiReport" class="report">
-  Search a stock to generate its AI report.
- </div>
-</div>
+  <div class="plan-explanation" id="planExplanation">
+    Search a stock to generate its technical trading plan.
+  </div>
+</section>
 
-<!-- CHARTS -->
+<section class="panel" id="aiReportPanel">
+  <div class="section-heading">
+    <div>
+      <h2>Gemini AI Market Report</h2>
+      <p>AI-generated analysis based on the data returned by the server.</p>
+    </div>
+  </div>
 
-<h2 class="section-title">Candlestick Chart</h2>
-<div class="card">
- <div id="candleChart" class="chart"></div>
-</div>
+  <div class="ai-report" id="aiReport">
+    <p>Search a stock to generate an AI market report.</p>
+  </div>
+</section>
 
-<h2 class="section-title">EMA Chart (9 / 20 / 50 / 200)</h2>
-<div class="card">
- <div id="emaChart" class="chart"></div>
-</div>
+<section class="panel" id="chartPanel">
+  <div class="section-heading">
+    <div>
+      <h2>Stock Charts</h2>
+      <p>Historical price movement and technical chart data.</p>
+    </div>
+  </div>
 
-<h2 class="section-title">RSI Chart (14)</h2>
-<div class="card">
- <div id="rsiChart" class="chart"></div>
-</div>
+  <div class="chart-container">
+    <h3>Candlestick Chart</h3>
+    <div id="candlestickChart" class="chart-box"></div>
+  </div>
 
-<h2 class="section-title">MACD Chart</h2>
-<div class="card">
- <div id="macdChart" class="chart"></div>
-</div>
+  <div class="chart-container">
+    <h3>RSI Chart</h3>
+    <div id="rsiChart" class="chart-box small-chart"></div>
+  </div>
 
-<!-- AI SIGNAL -->
+  <div class="chart-container">
+    <h3>MACD Chart</h3>
+    <div id="macdChart" class="chart-box small-chart"></div>
+  </div>
+</section>
 
-<div class="card">
- <h2>AI Signal</h2>
- <div id="signalResult" class="report">
-  Signal will appear after stock search.
- </div>
-</div>
+<section class="panel" id="signalPanel">
+  <div class="section-heading">
+    <div>
+      <h2>Signal Summary</h2>
+      <p>Signal generated from technical rules and available market data.</p>
+    </div>
+  </div>
 
-<!-- DISCLAIMER -->
+  <div class="signal-result" id="signalResult">
+    <strong id="signalLabel">WAITING</strong>
+    <p id="signalDescription">Search a stock to view its signal summary.</p>
+  </div>
+</section>
 
-<div class="card">
- <h2>Educational Disclaimer</h2>
+<section class="panel disclaimer-panel">
+  <h3>Important Risk Disclaimer</h3>
+  <p>
+    AI Stock Analyst 2027 is an educational market-analysis tool.
+    Its technical indicators and AI reports are informational only.
+    They are not guaranteed predictions or personalised financial advice.
+    Historical EOD data may be delayed and is not the same as live market data.
+    Always verify information independently and understand the risks before
+    making any investment decision. This application does not place real
+    buy or sell orders.
+  </p>
+</section>
 
- <div class="disclaimer">
-  This platform provides educational market analysis only.
-  Market data may be delayed. Signals are not guaranteed.
-  Advanced levels are estimates based on available historical data.
-  Technical Alignment Score is not a probability of profit.
-  This website does not place real orders or provide
-  personalized investment advice. Always verify data independently.
- </div>
-</div>
-
-<footer>
- AI Stock Trading Analyst 2027
- <br>
- Founded by Krish
+<footer class="site-footer">
+  <p>© 2027 AI Stock Analyst. All rights reserved.</p>
+  <p>AI Powered Indian Stock Market Analysis</p>
 </footer>
 
 </main>
 
-<!-- PART 3 STARTS HERE -->
- 
+<!-- ================================
+     JAVASCRIPT MODULE START
+================================ -->
+
 <script type="module">
-"use strict";
+
+import { initializeApp } from
+  "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 
 import {
- initializeApp
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-
-import {
- getAuth,
- GoogleAuthProvider,
- signInWithPopup,
- signInWithCustomToken,
- signInWithPhoneNumber,
- RecaptchaVerifier,
- onAuthStateChanged,
- signOut
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-
-/* FIREBASE CONFIGURATION */
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  RecaptchaVerifier,
+  signInWithPhoneNumber,
+  signInWithCustomToken,
+  onAuthStateChanged,
+  signOut
+} from
+  "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const firebaseConfig = {
- apiKey: "AIzaSyB66LR3X-KttM3pRPCT6sOYiA-OE6l2ZAo",
- authDomain: "ai-stock-analyst-2027.firebaseapp.com",
- projectId: "ai-stock-analyst-2027",
- storageBucket: "ai-stock-analyst-2027.firebasestorage.app",
- messagingSenderId: "868062532075",
- appId: "1:868062532075:web:be125caf49cc655a5e89ae",
- measurementId: "G-G837CKJHDR"
+  apiKey: "YOUR_FIREBASE_WEB_API_KEY",
+  authDomain: "ai-stock-analyst-2027.firebaseapp.com",
+  projectId: "ai-stock-analyst-2027",
+  storageBucket: "ai-stock-analyst-2027.firebasestorage.app",
+  messagingSenderId: "868062532075",
+  appId: "1:868062532075:web:be125caf49cc655a5e89ae"
 };
 
 const firebaseApp = initializeApp(firebaseConfig);
 const auth = getAuth(firebaseApp);
 const googleProvider = new GoogleAuthProvider();
 
-const $ = id => document.getElementById(id);
+const API_BASE = window.location.origin;
 
-let currentUser = null;
-let phoneConfirmation = null;
+let confirmationResult = null;
 let recaptchaVerifier = null;
 let chartInstances = [];
 let lastCandles = [];
-let authBusy = false;
+let currentMarketData = null;
+let sessionUid = null;
+let sessionPromise = null;
+let currentReferralCode = "";
 
-/* MESSAGE */
+const $ = (id) => document.getElementById(id);
 
-function message(text, error=false){
- const element=$("authMessage");
- element.textContent=text;
- element.style.color=error?"#ff7474":"#42d9ff";
+function setText(id, value) {
+  const element = $(id);
+  if (element) {
+    element.textContent =
+      value === undefined || value === null || value === ""
+        ? "—"
+        : String(value);
+  }
 }
 
-function showDashboard(show){
- $("authScreen").classList.toggle("auth-hidden",show);
- $("dashboard").classList.toggle("auth-hidden",!show);
+function showMessage(id, message, type = "info") {
+  const element = $(id);
+  if (!element) return;
+
+  element.textContent = message;
+  element.dataset.type = type;
 }
 
-/* API HELPERS */
+function formatPrice(value) {
+  const number = Number(value);
 
-async function apiRequest(url,options={}){
- const response=await fetch(url,options);
- let data={};
+  if (!Number.isFinite(number)) return "—";
 
- try{
-  data=await response.json();
- }catch(e){}
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 2
+  }).format(number);
+}
 
- if(!response.ok){
-  throw new Error(
-   data.message || data.error || "Request failed: "+response.status
+function formatNumber(value, digits = 2) {
+  const number = Number(value);
+
+  if (!Number.isFinite(number)) return "—";
+
+  return number.toFixed(digits);
+}
+
+function setVisible(id, visible) {
+  const element = $(id);
+  if (element) {
+    element.hidden = !visible;
+  }
+}
+
+async function apiRequest(endpoint, options = {}) {
+  const response = await fetch(API_BASE + endpoint, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(options.headers || {})
+    }
+  });
+
+  let data;
+
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error("Server returned an invalid response.");
+  }
+
+  if (!response.ok || data.success === false) {
+    throw new Error(
+      data.message ||
+      data.error ||
+      "Request failed. Please try again."
+    );
+  }
+
+  return data;
+}
+
+async function authenticatedRequest(endpoint, options = {}) {
+  const user = auth.currentUser;
+
+  if (!user) {
+    throw new Error("Please sign in first.");
+  }
+
+  const idToken = await user.getIdToken();
+
+  return apiRequest(endpoint, {
+    ...options,
+    headers: {
+      ...(options.headers || {}),
+      Authorization: "Bearer " + idToken
+    }
+  });
+}
+
+/* PART 3 CONTINUES BELOW */
+ /* ================================
+   PART 3 START
+================================ */
+
+// =================================
+// AUTHENTICATION SESSION
+// =================================
+
+async function createUserSession(user) {
+  if (!user) return;
+
+  if (sessionUid === user.uid && sessionPromise) {
+    return sessionPromise;
+  }
+
+  if (sessionUid === user.uid) {
+    return;
+  }
+
+  sessionUid = user.uid;
+
+  sessionPromise = (async () => {
+    try {
+      const referralCode = currentReferralCode;
+
+      const result = await authenticatedRequest(
+        "/api/auth/session",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            referralCode
+          })
+        }
+      );
+
+      const userData = result.user || result;
+
+      setText("accountEmail", user.email || "Not available");
+      setText("accountPhone", user.phoneNumber || "Not available");
+      setText(
+        "accountPlan",
+        userData.plan || result.plan || "Free"
+      );
+      setText("accountStatus", "Verified");
+
+      showMessage(
+        "authMessage",
+        "Login successful.",
+        "success"
+      );
+
+      setVisible("loginScreen", false);
+      setVisible("dashboard", true);
+
+      await loadSubscription();
+      await loadReferralInfo();
+
+      return result;
+
+    } catch (error) {
+      sessionUid = null;
+      sessionPromise = null;
+
+      showMessage(
+        "authMessage",
+        error.message || "Account session failed.",
+        "error"
+      );
+
+      throw error;
+    }
+  })();
+
+  return sessionPromise;
+}
+
+// =================================
+// GOOGLE LOGIN
+// =================================
+
+async function googleLogin() {
+  try {
+    showMessage("authMessage", "Opening Google login...");
+
+    const result = await signInWithPopup(
+      auth,
+      googleProvider
+    );
+
+    // Session is created by onAuthStateChanged.
+
+  } catch (error) {
+    showMessage(
+      "authMessage",
+      error.message || "Google login failed.",
+      "error"
+    );
+  }
+}
+
+// =================================
+// MOBILE OTP LOGIN
+// =================================
+
+function setupRecaptcha() {
+  if (recaptchaVerifier) return recaptchaVerifier;
+
+  recaptchaVerifier = new RecaptchaVerifier(
+    auth,
+    "recaptcha-container",
+    {
+      size: "normal",
+      callback: () => {
+        showMessage(
+          "authMessage",
+          "Verification completed.",
+          "success"
+        );
+      },
+      "expired-callback": () => {
+        showMessage(
+          "authMessage",
+          "Verification expired. Try again.",
+          "error"
+        );
+      }
+    }
   );
- }
 
- return data;
-}
-
-async function authenticatedRequest(url,options={}){
- if(!auth.currentUser){
-  throw new Error("Please login first.");
- }
-
- const token=await auth.currentUser.getIdToken();
-
- const headers={
-  ...(options.headers||{}),
-  Authorization:"Bearer "+token
- };
-
- if(options.body && !headers["Content-Type"]){
-  headers["Content-Type"]="application/json";
- }
-
- return apiRequest(url,{
-  ...options,
-  headers
- });
-}
-
-/* SESSION AND REFERRAL */
-
-async function createUserSession(user){
- const referralCode=$("referralInput").value.trim().toUpperCase();
-
- const data=await authenticatedRequest("/api/auth/session",{
-  method:"POST",
-  body:JSON.stringify({referralCode})
- });
-
- currentUser=user;
-
- $("accountEmail").textContent=
-  user.email || user.phoneNumber || "Verified account";
-
- $("userProfile").textContent=
-  "Logged in as: "+(user.email || user.phoneNumber || user.uid);
-
- showDashboard(true);
-
- await loadSubscription();
- await loadReferral();
-
- loadServerStatus();
- loadBrokerStatus();
-
- message("Login successful.");
- return data;
-}
-
-async function loadReferral(){
- try{
-  const data=await authenticatedRequest("/api/referral/me");
-
-  const info=data.referral || data.data || data;
-
-  const code=info.referralCode || info.code || "";
-  const count=Number(
-   info.referralCount ?? info.count ?? info.totalReferrals ?? 0
-  );
-
-  const safeCount=Math.max(0,Math.min(10,count));
-
-  $("myReferralCode").value=code;
-  $("referralCount").textContent=safeCount+" / 10";
-  $("referralProgressBar").style.width=(safeCount*10)+"%";
-
-  $("referralStatus").textContent=
-   safeCount>=10
-   ? "Referral target reached. Check your Pro subscription status."
-   : (10-safeCount)+" more verified referrals needed for Pro reward.";
-
- }catch(error){
-  $("referralStatus").textContent=
-   "Referral information unavailable: "+error.message;
- }
-}
-
-async function loadSubscription(){
- try{
-  const data=await authenticatedRequest("/api/subscription/status");
-
-  const info=data.subscription || data.data || data;
-
-  const plan=info.plan || info.currentPlan || "Free";
-  const active=info.active ?? info.isActive ?? true;
-
-  $("currentPlan").textContent=String(plan).toUpperCase();
-  $("subscriptionStatus").textContent=
-   active ? "Active" : "Inactive";
-
- }catch(error){
-  $("currentPlan").textContent="Free";
-  $("subscriptionStatus").textContent="Status unavailable";
- }
-}
-
-/* GOOGLE LOGIN */
-
-$("googleLoginButton").addEventListener("click",async()=>{
- if(authBusy)return;
- authBusy=true;
- message("Opening Google Login...");
-
- try{
-  const result=await signInWithPopup(auth,googleProvider);
-  await createUserSession(result.user);
- }catch(error){
-  message("Google Login: "+error.message,true);
- }finally{
-  authBusy=false;
- }
-});
-
-/* MOBILE OTP */
-
-function setupRecaptcha(){
- if(recaptchaVerifier){
   return recaptchaVerifier;
- }
-
- recaptchaVerifier=new RecaptchaVerifier(
-  auth,
-  "recaptcha-container",
-  {
-   size:"normal",
-   callback:()=>{},
-   "expired-callback":()=>{
-    message("Captcha expired. Please try again.",true);
-   }
-  }
- );
-
- return recaptchaVerifier;
 }
 
-$("sendPhoneOtpButton").addEventListener("click",async()=>{
- if(authBusy)return;
+async function sendMobileOTP() {
+  try {
+    const phone = $("phoneNumberInput")?.value.trim();
 
- const phone=$("phoneInput").value.trim();
+    if (!phone) {
+      throw new Error("Enter your mobile number.");
+    }
 
- if(!/^\+[1-9]\d{7,14}$/.test(phone)){
-  message("Enter mobile number with country code, e.g. +919876543210",true);
-  return;
- }
+    if (!/^\+[1-9]\d{7,14}$/.test(phone)) {
+      throw new Error(
+        "Enter number with country code. Example: +919876543210"
+      );
+    }
 
- authBusy=true;
+    showMessage(
+      "authMessage",
+      "Preparing mobile verification..."
+    );
 
- try{
-  message("Preparing mobile verification...");
+    const verifier = setupRecaptcha();
 
-  const verifier=setupRecaptcha();
+    const confirmation = await signInWithPhoneNumber(
+      auth,
+      phone,
+      verifier
+    );
 
-  await verifier.render();
+    confirmationResult = confirmation;
 
-  phoneConfirmation=await signInWithPhoneNumber(
-   auth,
-   phone,
-   verifier
+    setVisible("mobileOtpArea", true);
+
+    showMessage(
+      "authMessage",
+      "OTP sent. Check your mobile.",
+      "success"
+    );
+
+  } catch (error) {
+    if (recaptchaVerifier) {
+      try {
+        await recaptchaVerifier.clear();
+      } catch {}
+
+      recaptchaVerifier = null;
+    }
+
+    showMessage(
+      "authMessage",
+      error.message || "Could not send mobile OTP.",
+      "error"
+    );
+  }
+}
+
+async function verifyMobileOTP() {
+  try {
+    const otp = $("mobileOtpInput")?.value.trim();
+
+    if (!confirmationResult) {
+      throw new Error("Please request OTP first.");
+    }
+
+    if (!/^\d{6}$/.test(otp || "")) {
+      throw new Error("Enter the 6-digit OTP.");
+    }
+
+    showMessage(
+      "authMessage",
+      "Verifying mobile OTP..."
+    );
+
+    await confirmationResult.confirm(otp);
+
+    confirmationResult = null;
+
+    // Session is created by onAuthStateChanged.
+
+  } catch (error) {
+    showMessage(
+      "authMessage",
+      error.message || "Mobile OTP verification failed.",
+      "error"
+    );
+  }
+}
+
+// =================================
+// GMAIL OTP LOGIN
+// =================================
+
+async function sendEmailOTP() {
+  try {
+    const email = $("emailInput")?.value.trim().toLowerCase();
+
+    if (!email) {
+      throw new Error("Enter your Gmail address.");
+    }
+
+    if (!/^[^\s@]+@gmail\.com$/i.test(email)) {
+      throw new Error("Please enter a valid Gmail address.");
+    }
+
+    showMessage(
+      "authMessage",
+      "Sending email OTP..."
+    );
+
+    const result = await apiRequest(
+      "/api/auth/email/send-otp",
+      {
+        method: "POST",
+        body: JSON.stringify({ email })
+      }
+    );
+
+    setVisible("emailOtpArea", true);
+
+    showMessage(
+      "authMessage",
+      result.message || "OTP sent to your Gmail.",
+      "success"
+    );
+
+  } catch (error) {
+    showMessage(
+      "authMessage",
+      error.message || "Could not send email OTP.",
+      "error"
+    );
+  }
+}
+
+async function verifyEmailOTP() {
+  try {
+    const email = $("emailInput")?.value.trim().toLowerCase();
+    const otp = $("emailOtpInput")?.value.trim();
+
+    if (!email || !/^[^\s@]+@gmail\.com$/i.test(email)) {
+      throw new Error("Enter a valid Gmail address.");
+    }
+
+    if (!/^\d{6}$/.test(otp || "")) {
+      throw new Error("Enter the 6-digit OTP.");
+    }
+
+    showMessage(
+      "authMessage",
+      "Verifying Gmail OTP..."
+    );
+
+    const result = await apiRequest(
+      "/api/auth/email/verify-otp",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          email,
+          otp
+        })
+      }
+    );
+
+    if (!result.customToken) {
+      throw new Error("Server did not return a login token.");
+    }
+
+    await signInWithCustomToken(
+      auth,
+      result.customToken
+    );
+
+    // Session is created by onAuthStateChanged.
+
+  } catch (error) {
+    showMessage(
+      "authMessage",
+      error.message || "Gmail OTP verification failed.",
+      "error"
+    );
+  }
+}
+
+// =================================
+// REFERRAL SYSTEM
+// =================================
+
+async function loadReferralInfo() {
+  try {
+    const result = await authenticatedRequest(
+      "/api/referral/me"
+    );
+
+    const referral = result.referral || result;
+
+    setText(
+      "myReferralCode",
+      referral.referralCode || "Not available"
+    );
+
+    setText(
+      "referralCount",
+      referral.referralCount ?? 0
+    );
+
+    setText(
+      "referralReward",
+      referral.rewardStatus || "Invite 10 verified users"
+    );
+
+  } catch (error) {
+    console.error("Referral loading error:", error);
+  }
+}
+
+async function copyReferralCode() {
+  const code = $("myReferralCode")?.textContent.trim();
+
+  if (!code || code === "—" || code === "Not available") {
+    showMessage(
+      "referralMessage",
+      "Referral code is not available.",
+      "error"
+    );
+    return;
+  }
+
+  try {
+    await navigator.clipboard.writeText(code);
+
+    showMessage(
+      "referralMessage",
+      "Referral code copied.",
+      "success"
+    );
+
+  } catch {
+    showMessage(
+      "referralMessage",
+      "Could not copy code. Please copy it manually.",
+      "error"
+    );
+  }
+}
+
+// =================================
+// SUBSCRIPTION STATUS
+// =================================
+
+async function loadSubscription() {
+  try {
+    const result = await authenticatedRequest(
+      "/api/subscription/status"
+    );
+
+    const subscription = result.subscription || result;
+
+    const plan = subscription.plan || "Free";
+    const active = subscription.active === true ||
+                   subscription.isActive === true;
+
+    setText(
+      "accountPlan",
+      active ? plan : "Free"
+    );
+
+    setText(
+      "subscriptionStatus",
+      active ? "Active" : "Free Plan"
+    );
+
+  } catch (error) {
+    setText("accountPlan", "Free");
+    setText("subscriptionStatus", "Unable to verify");
+  }
+}
+
+// =================================
+// LOGOUT
+// =================================
+
+async function logoutUser() {
+  try {
+    await signOut(auth);
+
+    sessionUid = null;
+    sessionPromise = null;
+
+    setVisible("dashboard", false);
+    setVisible("loginScreen", true);
+
+    showMessage(
+      "authMessage",
+      "You have been logged out.",
+      "success"
+    );
+
+  } catch (error) {
+    showMessage(
+      "authMessage",
+      error.message || "Logout failed.",
+      "error"
+    );
+  }
+}
+
+// =================================
+// AUTH STATE LISTENER
+// =================================
+
+onAuthStateChanged(auth, async (user) => {
+  if (user) {
+    setVisible("loginScreen", false);
+    setVisible("dashboard", true);
+
+    try {
+      await createUserSession(user);
+    } catch (error) {
+      console.error("Session error:", error);
+    }
+
+  } else {
+    sessionUid = null;
+    sessionPromise = null;
+
+    setVisible("dashboard", false);
+    setVisible("loginScreen", true);
+
+    setText("accountEmail", "Not signed in");
+    setText("accountPhone", "Not available");
+    setText("accountPlan", "Free");
+    setText("accountStatus", "Signed out");
+  }
+});
+
+// =================================
+// LOGIN BUTTON EVENTS
+// =================================
+
+$("googleLoginButton")?.addEventListener(
+  "click",
+  googleLogin
+);
+
+$("sendMobileOtpButton")?.addEventListener(
+  "click",
+  sendMobileOTP
+);
+
+$("verifyMobileOtpButton")?.addEventListener(
+  "click",
+  verifyMobileOTP
+);
+
+$("sendEmailOtpButton")?.addEventListener(
+  "click",
+  sendEmailOTP
+);
+
+$("verifyEmailOtpButton")?.addEventListener(
+  "click",
+  verifyEmailOTP
+);
+
+$("logoutButton")?.addEventListener(
+  "click",
+  logoutUser
+);
+
+$("copyReferralButton")?.addEventListener(
+  "click",
+  copyReferralCode
+);
+
+// =================================
+// REFERRAL LINK READING
+// =================================
+
+const urlParams = new URLSearchParams(
+  window.location.search
+);
+
+currentReferralCode =
+  urlParams.get("ref") ||
+  urlParams.get("referral") ||
+  "";
+
+if (currentReferralCode) {
+  const referralInput = $("referralInput");
+
+  if (referralInput) {
+    referralInput.value = currentReferralCode;
+  }
+}
+
+/* PART 4 CONTINUES BELOW */
+ /* ================================
+   PART 4 START
+================================ */
+
+// =================================
+// TECHNICAL INDICATORS
+// =================================
+
+function showTechnical(data) {
+  const indicators = data.indicators || data.technical || data;
+
+  setText("rsiValue", formatNumber(indicators.rsi14 ?? indicators.rsi));
+  setText("ema9Value", formatPrice(indicators.ema9));
+  setText("ema20Value", formatPrice(indicators.ema20));
+  setText("ema50Value", formatPrice(indicators.ema50));
+  setText("ema200Value", formatPrice(indicators.ema200));
+
+  setText("macdValue", formatNumber(indicators.macd));
+  setText(
+    "macdSignalValue",
+    formatNumber(indicators.macdSignalLine ?? indicators.macdSignal)
   );
 
-  $("phoneOtpInput").classList.remove("auth-hidden");
-  $("verifyPhoneOtpButton").classList.remove("auth-hidden");
-
-  message("OTP sent. Check your mobile phone.");
-
- }catch(error){
-  message("Mobile OTP error: "+error.message,true);
-
-  if(recaptchaVerifier){
-   try{recaptchaVerifier.clear()}catch(e){}
-   recaptchaVerifier=null;
-  }
- }finally{
-  authBusy=false;
- }
-});
-
-$("verifyPhoneOtpButton").addEventListener("click",async()=>{
- if(!phoneConfirmation){
-  message("First request a mobile OTP.",true);
-  return;
- }
-
- const otp=$("phoneOtpInput").value.trim();
-
- if(!/^\d{6}$/.test(otp)){
-  message("Enter the 6-digit OTP.",true);
-  return;
- }
-
- try{
-  message("Verifying mobile OTP...");
-
-  const result=await phoneConfirmation.confirm(otp);
-
-  await createUserSession(result.user);
-
- }catch(error){
-  message("OTP verification failed: "+error.message,true);
- }
-});
-
-/* GMAIL OTP */
-
-$("sendEmailOtpButton").addEventListener("click",async()=>{
- const email=$("emailInput").value.trim().toLowerCase();
-
- if(!/^[^\s@]+@gmail\.com$/i.test(email)){
-  message("Please enter a valid Gmail address.",true);
-  return;
- }
-
- try{
-  message("Sending Gmail OTP...");
-
-  const data=await apiRequest("/api/auth/email/send-otp",{
-   method:"POST",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({email})
-  });
-
-  $("emailOtpInput").classList.remove("auth-hidden");
-  $("verifyEmailOtpButton").classList.remove("auth-hidden");
-
-  message(data.message || "OTP sent to your Gmail.");
-
- }catch(error){
-  message("Email OTP error: "+error.message,true);
- }
-});
-
-$("verifyEmailOtpButton").addEventListener("click",async()=>{
- const email=$("emailInput").value.trim().toLowerCase();
- const otp=$("emailOtpInput").value.trim();
-
- if(!/^\d{6}$/.test(otp)){
-  message("Enter the 6-digit Gmail OTP.",true);
-  return;
- }
-
- try{
-  message("Verifying Gmail OTP...");
-
-  const data=await apiRequest("/api/auth/email/verify-otp",{
-   method:"POST",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({email,otp})
-  });
-
-  if(!data.customToken){
-   throw new Error("Firebase custom token was not returned.");
-  }
-
-  const result=await signInWithCustomToken(auth,data.customToken);
-
-  await createUserSession(result.user);
-
- }catch(error){
-  message("Gmail verification failed: "+error.message,true);
- }
-});
-
-/* REFERRAL BUTTONS */
-
-$("copyReferralButton").addEventListener("click",async()=>{
- const code=$("myReferralCode").value;
-
- if(!code){
-  message("Referral code is not available yet.",true);
-  return;
- }
-
- try{
-  await navigator.clipboard.writeText(code);
-  message("Referral code copied.");
- }catch(error){
-  message("Could not copy code. Please copy it manually.",true);
- }
-});
-
-$("shareReferralButton").addEventListener("click",async()=>{
- const code=$("myReferralCode").value;
-
- if(!code){
-  message("Referral code is not available yet.",true);
-  return;
- }
-
- const link=location.origin+"/?ref="+encodeURIComponent(code);
-
- if(navigator.share){
-  try{
-   await navigator.share({
-    title:"AI Stock Analyst",
-    text:"Join AI Stock Analyst using my referral code: "+code,
-    url:link
-   });
-  }catch(error){}
- }else{
-  try{
-   await navigator.clipboard.writeText(link);
-   message("Referral link copied.");
-  }catch(error){
-   message("Share is unavailable. Referral code: "+code,true);
-  }
- }
-});
-
-$("refreshSubscriptionButton").addEventListener("click",async()=>{
- await loadSubscription();
- await loadReferral();
-});
-
-/* SUBSCRIPTION BUTTONS */
-
-$("proSubscribeButton").addEventListener("click",()=>{
- alert("Payment gateway is not connected yet. No payment has been collected.");
-});
-
-$("premiumSubscribeButton").addEventListener("click",()=>{
- alert("Premium payment gateway is not connected yet.");
-});
-
-/* LOGOUT */
-
-$("logoutButton").addEventListener("click",async()=>{
- try{
-  await signOut(auth);
-  currentUser=null;
-  showDashboard(false);
-  message("You have been logged out.");
- }catch(error){
-  message("Logout failed: "+error.message,true);
- }
-});
-
-/* AUTH STATE */
-
-onAuthStateChanged(auth,async user=>{
- if(!user){
-  currentUser=null;
-  showDashboard(false);
-  return;
- }
-
- if(currentUser && currentUser.uid===user.uid){
-  return;
- }
-
- try{
-  message("Checking your account...");
-  await createUserSession(user);
- }catch(error){
-  showDashboard(false);
-  message("Account session error: "+error.message,true);
- }
-});
-
-/* STOCK ANALYSIS */
-
-function number(value){
- const n=Number(value);
- return Number.isFinite(n)?n:null;
-}
-
-function formatPrice(value){
- const n=number(value);
- return n===null?"--":"₹"+n.toFixed(2);
-}
-
-function setText(id,value){
- $(id).textContent=
-  value===undefined || value===null || value===""
-  ? "--" : String(value);
-}
-
-function getClose(c){
- return number(c.close ?? c.close_price ?? c.c);
-}
-
-function getTime(c){
- const raw=c.time ?? c.trade_date ?? c.date ?? c.timestamp;
-
- if(raw===undefined || raw===null)return null;
-
- if(typeof raw==="number"){
-  return raw>100000000000?Math.floor(raw/1000):raw;
- }
-
- const date=new Date(raw);
- if(Number.isNaN(date.getTime()))return null;
-
- return Math.floor(date.getTime()/1000);
-}
-
-function validCandles(candles){
- if(!Array.isArray(candles))return [];
-
- return candles.map(c=>{
-  const time=getTime(c);
-  const open=number(c.open ?? c.open_price ?? c.o);
-  const high=number(c.high ?? c.high_price ?? c.h);
-  const low=number(c.low ?? c.low_price ?? c.l);
-  const close=getClose(c);
-
-  if(!time || open===null || high===null || low===null || close===null)
-   return null;
-
-  if(high<low || high<open || high<close || low>open || low>close)
-   return null;
-
-  return {time,open,high,low,close};
- }).filter(Boolean)
- .sort((a,b)=>a.time-b.time)
- .filter((c,i,a)=>i===0 || c.time!==a[i-1].time);
-}
-
-function ema(values,period){
- const result=[];
- const k=2/(period+1);
- let previous=null;
-
- values.forEach(item=>{
-  if(previous===null)previous=item.value;
-  else previous=item.value*k+previous*(1-k);
-
-  result.push({time:item.time,value:previous});
- });
-
- return result;
-}
-
-function calculateRSI(values,period=14){
- const result=[];
- let avgGain=0;
- let avgLoss=0;
-
- for(let i=1;i<values.length;i++){
-  const change=values[i].value-values[i-1].value;
-  const gain=Math.max(change,0);
-  const loss=Math.max(-change,0);
-
-  if(i<=period){
-   avgGain+=gain/period;
-   avgLoss+=loss/period;
-   if(i<period)continue;
-  }else{
-   avgGain=(avgGain*(period-1)+gain)/period;
-   avgLoss=(avgLoss*(period-1)+loss)/period;
-  }
-
-  const rsi=avgLoss===0?100:100-(100/(1+avgGain/avgLoss));
-  result.push({time:values[i].time,value:rsi});
- }
-
- return result;
-}
-
-function calculateMACD(values){
- const fast=ema(values,12);
- const slow=ema(values,26);
-
- const macd=fast.map((v,i)=>({
-  time:v.time,
-  value:v.value-slow[i].value
- }));
-
- const signal=ema(macd,9);
-
- const histogram=macd.map((v,i)=>({
-  time:v.time,
-  value:v.value-signal[i].value
- }));
-
- return {macd,signal,histogram};
-}
-
-function clearCharts(){
- chartInstances.forEach(chart=>{
-  try{chart.remove()}catch(e){}
- });
- chartInstances=[];
-}
-
-function createChart(id){
- const element=$(id);
- element.innerHTML="";
-
- const chart=LightweightCharts.createChart(element,{
-  width:element.clientWidth,
-  height:element.clientHeight,
-  layout:{
-   background:{type:"solid",color:"#091323"},
-   textColor:"#b8c8df"
-  },
-  grid:{
-   vertLines:{color:"#1c2b40"},
-   horzLines:{color:"#1c2b40"}
-  },
-  rightPriceScale:{borderColor:"#354965"},
-  timeScale:{borderColor:"#354965",timeVisible:true},
-  crosshair:{mode:LightweightCharts.CrosshairMode.Normal}
- });
-
- chartInstances.push(chart);
- return chart;
-}
-
-function resizeCharts(){
- const ids=["candleChart","emaChart","rsiChart","macdChart"];
-
- chartInstances.forEach((chart,index)=>{
-  const element=$(ids[index]);
-  if(element){
-   chart.applyOptions({
-    width:element.clientWidth,
-    height:element.clientHeight
-   });
-  }
- });
-}
-
-function drawStockCharts(rawCandles){
- const candles=validCandles(rawCandles);
- lastCandles=candles;
-
- if(candles.length<2){
-  $("searchStatus").textContent="Insufficient valid chart candles.";
-  return;
- }
-
- clearCharts();
-
- const closes=candles.map(c=>({
-  time:c.time,value:c.close
- }));
-
- const candleChart=createChart("candleChart");
- const candleSeries=candleChart.addCandlestickSeries({
-  upColor:"#16c784",
-  downColor:"#ea3943",
-  borderVisible:false,
-  wickUpColor:"#16c784",
-  wickDownColor:"#ea3943"
- });
- candleSeries.setData(candles);
- candleChart.timeScale().fitContent();
-
- const emaChart=createChart("emaChart");
-
- [
-  {period:9,color:"#42d9ff"},
-  {period:20,color:"#f5c451"},
-  {period:50,color:"#b58cff"},
-  {period:200,color:"#ff7373"}
- ].forEach(item=>{
-  const series=emaChart.addLineSeries({
-   color:item.color,
-   lineWidth:2,
-   title:"EMA "+item.period
-  });
-  series.setData(ema(closes,item.period));
- });
-
- emaChart.timeScale().fitContent();
-
- const rsiChart=createChart("rsiChart");
- const rsiData=calculateRSI(closes,14);
-
- const rsiSeries=rsiChart.addLineSeries({
-  color:"#42d9ff",lineWidth:2,title:"RSI 14"
- });
- rsiSeries.setData(rsiData);
-
- const upper=rsiChart.addLineSeries({color:"#ea3943",lineWidth:1});
- const lower=rsiChart.addLineSeries({color:"#16c784",lineWidth:1});
-
- if(rsiData.length){
-  upper.setData(rsiData.map(x=>({time:x.time,value:70})));
-  lower.setData(rsiData.map(x=>({time:x.time,value:30})));
- }
-
- rsiChart.timeScale().fitContent();
-
- const macdChart=createChart("macdChart");
- const macd=calculateMACD(closes);
-
- const macdLine=macdChart.addLineSeries({
-  color:"#42d9ff",lineWidth:2,title:"MACD"
- });
-
- const signalLine=macdChart.addLineSeries({
-  color:"#f5c451",lineWidth:2,title:"Signal"
- });
-
- const histogram=macdChart.addHistogramSeries({
-  title:"Histogram"
- });
-
- macdLine.setData(macd.macd);
- signalLine.setData(macd.signal);
- histogram.setData(macd.histogram);
-
- macdChart.timeScale().fitContent();
-
- setTimeout(resizeCharts,150);
-}
-
-/* SERVER STATUS */
-
-async function loadServerStatus(){
- try{
-  const data=await apiRequest("/api/health");
-
-  $("serverStatus").innerHTML=
-   data.status==="online"
-   ? '<span class="good">● Server Online</span>'
-   : '<span class="bad">● Server Status: '+String(data.status||"Unknown")+'</span>';
-
- }catch(error){
-  $("serverStatus").innerHTML=
-   '<span class="bad">● Server connection failed</span>';
- }
-}
-
-async function loadBrokerStatus(){
- try{
-  const data=await apiRequest("/api/brokers/status");
-  $("brokerStatus").textContent=
-   "Broker API Status: "+JSON.stringify(data);
- }catch(error){
-  $("brokerStatus").textContent="Broker status unavailable.";
- }
-}
-
-/* INDICATORS */
-
-function showTechnical(data){
- const indicators=data.indicators||data.technicalIndicators||data;
-
- setText("rsiValue",
-  number(indicators.rsi14 ?? indicators.RSI14 ?? indicators.rsi)?.toFixed(2)
- );
-
- setText("ema9",formatPrice(indicators.ema9 ?? indicators.EMA9));
- setText("ema20",formatPrice(indicators.ema20 ?? indicators.EMA20));
- setText("ema50",formatPrice(indicators.ema50 ?? indicators.EMA50));
- setText("ema200",formatPrice(indicators.ema200 ?? indicators.EMA200));
-
- setText("macdValue",
-  number(indicators.macd?.macd ?? indicators.macd)?.toFixed(4)
- );
-
- setText("macdSignal",
-  number(indicators.macdSignal ?? indicators.macd?.signal ?? indicators.signalLine)?.toFixed(4)
- );
-
- setText("macdHistogram",
-  number(indicators.macdHistogram ?? indicators.macd?.histogram ?? indicators.histogram)?.toFixed(4)
- );
-}
-
-/* ADVANCED ANALYSIS */
-
-function showAdvancedPlan(plan){
- if(!plan || typeof plan!=="object"){
-  $("advancedStatus").textContent="Advanced analysis data was not returned.";
-  return;
- }
-
- $("advancedStatus").textContent="Advanced technical analysis loaded.";
-
- const score=number(plan.confidenceScore);
-
- setText("confidenceScore",score===null?"--":score.toFixed(0)+"%");
- setText("supportValue",formatPrice(plan.support));
- setText("resistanceValue",formatPrice(plan.resistance));
- setText("entryPrice",formatPrice(plan.entryPrice));
- setText("stopLoss",formatPrice(plan.stopLoss));
- setText("target1",formatPrice(plan.target1));
- setText("target2",formatPrice(plan.target2));
- setText("riskReward",plan.riskRewardRatio);
-
- setText("planStatus",plan.planStatus||"Analysis available");
-
- const notes=[];
-
- if(plan.confidenceType)notes.push(plan.confidenceType);
- if(number(plan.atr)!==null)notes.push("ATR: ₹"+number(plan.atr).toFixed(2));
- if(plan.disclaimer)notes.push(plan.disclaimer);
-
- $("planNote").textContent=notes.join(" | ")||
-  "Estimated levels based on historical data. Not guaranteed.";
-}
-
-function resetAdvancedPlan(){
- [
-  "confidenceScore","supportValue","resistanceValue",
-  "entryPrice","stopLoss","target1","target2","riskReward"
- ].forEach(id=>setText(id,"--"));
-
- $("advancedStatus").textContent="Waiting for stock search...";
- $("planStatus").textContent="Waiting for analysis...";
- $("planNote").textContent=
-  "The alignment score is a technical indicator score, not the probability of profit.";
-}
-
-/* AI REPORT AND SIGNAL */
-
-function showReport(data){
- const status=data.aiAnalysisStatus||"unknown";
- const report=data.aiAnalysis||data.analysis||data.aiReport;
-
- $("aiStatus").textContent="Gemini AI Status: "+status;
-
- $("aiReport").textContent=report
-  ? (typeof report==="string"?report:JSON.stringify(report,null,2))
-  : "Gemini report was not returned by the server.";
-}
-
-function showSignal(data){
- const signal=data.signal||data.recommendation||
-  data.educationalSignal||"Not available";
-
- $("signalResult").textContent=
-  "Educational Signal: "+signal+
-  "\n\n"+(data.signalReason||data.reason||data.message||"");
-}
-
-/* STOCK SEARCH */
-
-async function searchStock(){
- const symbol=$("symbolInput").value.trim().toUpperCase();
-
- if(!symbol){
-  $("searchStatus").textContent="Please enter a stock symbol.";
-  return;
- }
-
- const button=$("searchButton");
- button.disabled=true;
- button.textContent="SEARCHING...";
-
- $("searchStatus").textContent="Connecting to BharatStock...";
- $("aiStatus").textContent="Waiting for Gemini AI report...";
- $("aiReport").textContent="Generating report...";
- $("signalResult").textContent="Analysing stock...";
-
- resetAdvancedPlan();
- clearCharts();
-
- try{
-  const data=await apiRequest(
-   "/api/market/"+encodeURIComponent(symbol)
+  setText(
+    "macdHistogramValue",
+    formatNumber(indicators.macdHistogram)
   );
 
-  if(data.success===false){
-   throw new Error(data.message||data.error||"Stock search failed.");
+  const rsi = Number(indicators.rsi14 ?? indicators.rsi);
+
+  let rsiText = "Neutral";
+
+  if (Number.isFinite(rsi)) {
+    if (rsi >= 70) rsiText = "Overbought";
+    else if (rsi <= 30) rsiText = "Oversold";
   }
 
-  setText("stockSymbol",data.symbol||symbol);
-  setText("stockPrice",formatPrice(data.price));
-  setText("tradeDate",data.tradeDate||data.date);
-  setText("marketMode",data.liveData===true?"LIVE":"Historical EOD");
+  setText("rsiSignal", rsiText);
 
-  showTechnical(data);
-  showAdvancedPlan(data.advancedPlan);
-  showReport(data);
-  showSignal(data);
+  const histogram = Number(indicators.macdHistogram);
 
-  if(Array.isArray(data.chartCandles)&&data.chartCandles.length){
-   drawStockCharts(data.chartCandles);
-  }else{
-   $("searchStatus").textContent="Chart OHLC data unavailable.";
-  
-.";
-  }
-
-  $("searchStatus").textContent=
-   "Stock loaded successfully: "+symbol+
-   " | Candles: "+(data.candlesReceived||data.chartCandles?.length||0);
-
- }catch(error){
-  $("searchStatus").textContent="Error: "+error.message;
-  $("aiStatus").textContent="Report unavailable.";
-  $("aiReport").textContent="Could not load the stock report.";
-  $("signalResult").textContent="Signal unavailable.";
-  resetAdvancedPlan();
- }finally{
-  button.disabled=false;
-  button.textContent="SEARCH STOCK";
- }
+  setText(
+    "macdSignal",
+    Number.isFinite(histogram)
+      ? histogram > 0
+        ? "Bullish momentum"
+        : histogram < 0
+          ? "Bearish momentum"
+          : "Neutral momentum"
+      : "Not available"
+  );
 }
 
-$("searchButton").addEventListener("click",searchStock);
+// =================================
+// ADVANCED TRADING PLAN
+// =================================
 
-$("symbolInput").addEventListener("keydown",event=>{
- if(event.key==="Enter")searchStock();
+function showAdvancedPlan(plan) {
+  if (!plan) {
+    setText("planStatus", "Not available");
+    return;
+  }
+
+  setText(
+    "alignmentScore",
+    plan.alignmentScore !== undefined
+      ? plan.alignmentScore + "/90"
+      : "—"
+  );
+
+  setText("trendValue", plan.trend || plan.marketTrend);
+  setText("supportValue", formatPrice(plan.support));
+  setText("resistanceValue", formatPrice(plan.resistance));
+  setText("entryValue", formatPrice(plan.entry));
+  setText(
+    "stopLossValue",
+    formatPrice(plan.stopLoss ?? plan.stop_loss)
+  );
+  setText(
+    "target1Value",
+    formatPrice(plan.target1 ?? plan.target_1)
+  );
+  setText(
+    "target2Value",
+    formatPrice(plan.target2 ?? plan.target_2)
+  );
+  setText(
+    "riskRewardValue",
+    plan.riskReward || plan.risk_reward
+  );
+  setText("atrValue", formatNumber(plan.atr));
+
+  setText(
+    "planStatus",
+    plan.status || plan.signal || "Calculated"
+  );
+
+  const explanation =
+    plan.explanation ||
+    plan.reason ||
+    "Technical levels are calculated from historical market data.";
+
+  setText("planExplanation", explanation);
+}
+
+// =================================
+// AI REPORT
+// =================================
+
+function showReport(data) {
+  const report =
+    data.aiReport ||
+    data.report ||
+    data.analysis ||
+    data.ai ||
+    null;
+
+  const container = $("aiReport");
+
+  if (!container) return;
+
+  container.replaceChildren();
+
+  if (!report) {
+    const paragraph = document.createElement("p");
+    paragraph.textContent = "AI report is not available.";
+    container.appendChild(paragraph);
+    return;
+  }
+
+  const content =
+    typeof report === "string"
+      ? report
+      : report.report ||
+        report.analysis ||
+        report.text ||
+        report.summary ||
+        JSON.stringify(report, null, 2);
+
+  const paragraph = document.createElement("p");
+  paragraph.textContent = content;
+
+  container.appendChild(paragraph);
+}
+
+// =================================
+// SIGNAL SUMMARY
+// =================================
+
+function showSignal(data) {
+  const signal =
+    data.signal ||
+    data.tradingSignal ||
+    data.recommendation ||
+    "REVIEW";
+
+  setText("stockSignal", signal);
+  setText("signalLabel", signal);
+
+  setText(
+    "signalDescription",
+    data.signalReason ||
+    data.reason ||
+    "Signal is based on available technical indicators. Verify independently."
+  );
+}
+
+// =================================
+// CHART HELPERS
+// =================================
+
+function clearCharts() {
+  chartInstances.forEach((chart) => {
+    try {
+      chart.remove();
+    } catch (error) {
+      console.warn("Chart cleanup:", error);
+    }
+  });
+
+  chartInstances = [];
+}
+
+function candleTime(value) {
+  if (typeof value === "number") {
+    return value;
+  }
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+
+  return Math.floor(date.getTime() / 1000);
+}
+
+function getCandles(data) {
+  const source =
+    data.chartCandles ||
+    data.candles ||
+    data.historicalData ||
+    [];
+
+  if (!Array.isArray(source)) return [];
+
+  return source.map((item) => {
+    const time = candleTime(
+      item.time ||
+      item.date ||
+      item.timestamp
+    );
+
+    return {
+      time,
+      open: Number(item.open),
+      high: Number(item.high),
+      low: Number(item.low),
+      close: Number(item.close)
+    };
+  }).filter((item) =>
+    item.time !== null &&
+    Number.isFinite(item.open) &&
+    Number.isFinite(item.high) &&
+    Number.isFinite(item.low) &&
+    Number.isFinite(item.close)
+  );
+}
+
+// =================================
+// CHART RENDERING
+// =================================
+
+function createPriceChart() {
+  const element = $("candlestickChart");
+
+  if (!element || !window.LightweightCharts) return;
+
+  const chart = LightweightCharts.createChart(element, {
+    width: element.clientWidth || 600,
+    height: 350,
+    layout: {
+      background: {
+        color: "#101827"
+      },
+      textColor: "#d1d5db"
+    },
+    grid: {
+      vertLines: {
+        color: "#263244"
+      },
+      horzLines: {
+        color: "#263244"
+      }
+    },
+    rightPriceScale: {
+      borderColor: "#344256"
+    },
+    timeScale: {
+      borderColor: "#344256",
+      timeVisible: true
+    },
+    crosshair: {
+      mode: 1
+    }
+  });
+
+  const candleSeries = chart.addCandlestickSeries({
+    upColor: "#16c784",
+    downColor: "#ea3943",
+    borderUpColor: "#16c784",
+    borderDownColor: "#ea3943",
+    wickUpColor: "#16c784",
+    wickDownColor: "#ea3943"
+  });
+
+  candleSeries.setData(lastCandles);
+
+  chart.timeScale().fitContent();
+
+  chartInstances.push(chart);
+
+  return chart;
+}
+
+function calculateLocalRSI(candles, period = 14) {
+  const result = [];
+
+  if (candles.length <= period) return result;
+
+  for (let i = period; i < candles.length; i++) {
+    let gains = 0;
+    let losses = 0;
+
+    for (let j = i - period + 1; j <= i; j++) {
+      const change =
+        candles[j].close - candles[j - 1].close;
+
+      if (change > 0) gains += change;
+      else losses += Math.abs(change);
+    }
+
+    const averageGain = gains / period;
+    const averageLoss = losses / period;
+
+    let rsi = 100;
+
+    if (averageLoss > 0) {
+      const rs = averageGain / averageLoss;
+      rsi = 100 - 100 / (1 + rs);
+    } else if (averageGain === 0) {
+      rsi = 50;
+    }
+
+    result.push({
+      time: candles[i].time,
+      value: rsi
+    });
+  }
+
+  return result;
+}
+
+function calculateLocalEMA(values, period) {
+  if (!values.length) return [];
+
+  const multiplier = 2 / (period + 1);
+  let ema = values[0].close;
+
+  return values.map((item, index) => {
+    if (index > 0) {
+      ema =
+        item.close * multiplier +
+        ema * (1 - multiplier);
+    }
+
+    return {
+      time: item.time,
+      value: ema
+    };
+  });
+}
+
+function renderRSIChart() {
+  const element = $("rsiChart");
+
+  if (!element || !window.LightweightCharts) return;
+
+  const chart = LightweightCharts.createChart(element, {
+    width: element.clientWidth || 600,
+    height: 220,
+    layout: {
+      background: {
+        color: "#101827"
+      },
+      textColor: "#d1d5db"
+    },
+    grid: {
+      vertLines: {
+        color: "#263244"
+      },
+      horzLines: {
+        color: "#263244"
+      }
+    },
+    timeScale: {
+      timeVisible: true
+    }
+  });
+
+  const series = chart.addLineSeries({
+    color: "#a78bfa",
+    lineWidth: 2
+  });
+
+  series.setData(calculateLocalRSI(lastCandles));
+
+  chart.timeScale().fitContent();
+
+  chartInstances.push(chart);
+}
+
+function renderMACDChart() {
+  const element = $("macdChart");
+
+  if (!element || !window.LightweightCharts) return;
+
+  const chart = LightweightCharts.createChart(element, {
+    width: element.clientWidth || 600,
+    height: 220,
+    layout: {
+      background: {
+        color: "#101827"
+      },
+      textColor: "#d1d5db"
+    },
+    grid: {
+      vertLines: {
+        color: "#263244"
+      },
+      horzLines: {
+        color: "#263244"
+      }
+    },
+    timeScale: {
+      timeVisible: true
+    }
+  });
+
+  const fast = calculateLocalEMA(lastCandles, 12);
+  const slow = calculateLocalEMA(lastCandles, 26);
+
+  const macdValues = fast.map((item, index) => ({
+    time: item.time,
+    value: item.value - slow[index].value
+  }));
+
+  const signalValues = calculateLocalEMA(
+    macdValues.map((item) => ({
+      time: item.time,
+      close: item.value
+    })),
+    9
+  );
+
+  const macdSeries = chart.addLineSeries({
+    color: "#38bdf8",
+    lineWidth: 2
+  });
+
+  const signalSeries = chart.addLineSeries({
+    color: "#f59e0b",
+    lineWidth: 2
+  });
+
+  macdSeries.setData(macdValues);
+  signalSeries.setData(signalValues);
+
+  chart.timeScale().fitContent();
+
+  chartInstances.push(chart);
+}
+
+function renderAllCharts() {
+  clearCharts();
+
+  if (!lastCandles.length) return;
+
+  if (!window.LightweightCharts) {
+    console.warn("Lightweight Charts library is unavailable.");
+    return;
+  }
+
+  createPriceChart();
+  renderRSIChart();
+  renderMACDChart();
+}
+
+// =================================
+// MARKET SEARCH
+// =================================
+
+async function searchStock(symbolOverride) {
+  const input = $("stockSymbolInput");
+
+  const symbol = (
+    symbolOverride ||
+    input?.value ||
+    ""
+  ).trim().toUpperCase();
+
+  if (!symbol) {
+    showMessage(
+      "searchStatus",
+      "Please enter a stock symbol.",
+      "error"
+    );
+    return;
+  }
+
+  if (!/^[A-Z0-9&.-]{1,30}$/.test(symbol)) {
+    showMessage(
+      "searchStatus",
+      "Invalid stock symbol.",
+      "error"
+    );
+    return;
+  }
+
+  if (input) input.value = symbol;
+
+  const button = $("searchStockButton");
+
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Analysing...";
+  }
+
+  showMessage(
+    "searchStatus",
+    "Fetching stock market data..."
+  );
+
+  try {
+    const data = await apiRequest(
+      "/api/market/" + encodeURIComponent(symbol)
+    );
+
+    if (data.success === false) {
+      throw new Error(
+        data.message || data.error || "Stock search failed."
+      );
+    }
+
+    currentMarketData = data;
+
+    setText("stockSymbol", data.symbol || symbol);
+    setText("stockName", data.name || data.symbol || symbol);
+    setText("stockPrice", formatPrice(data.price));
+
+    setText(
+      "tradeDate",
+      data.tradeDate || data.date || "Not available"
+    );
+
+    setText(
+      "marketMode",
+      data.liveData === true ? "LIVE DATA" : "Historical EOD"
+    );
+
+    showTechnical(data);
+
+    showAdvancedPlan(
+      data.advancedPlan ||
+      data.tradingPlan ||
+      data.plan
+    );
+
+    showReport(data);
+    showSignal(data);
+
+    lastCandles = getCandles(data);
+
+    if (lastCandles.length) {
+      renderAllCharts();
+
+      showMessage(
+        "searchStatus",
+        "Analysis completed successfully.",
+        "success"
+      );
+    } else {
+      clearCharts();
+
+      showMessage(
+        "searchStatus",
+        "Analysis received, but chart OHLC data is unavailable.",
+        "info"
+      );
+    }
+
+    setVisible("stockOverviewPanel", true);
+    setVisible("technicalPanel", true);
+    setVisible("advancedAnalysisPanel", true);
+    setVisible("aiReportPanel", true);
+    setVisible("chartPanel", true);
+    setVisible("signalPanel", true);
+
+  } catch (error) {
+    showMessage(
+      "searchStatus",
+      error.message || "Stock analysis failed.",
+      "error"
+    );
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.textContent = "Analyse Stock";
+    }
+  }
+}
+
+// =================================
+// SERVER HEALTH STATUS
+// =================================
+
+async function loadServerStatus() {
+  try {
+    const data = await apiRequest("/api/health");
+
+    setText(
+      "serverStatus",
+      data.status === "online" ? "Online" : "Unavailable"
+    );
+
+    setText(
+      "aiStatus",
+      data.aiConfigured === true ? "Configured" : "Not configured"
+    );
+
+    setText(
+      "marketDataStatus",
+      data.bharatStockConfigured === true
+        ? "Configured"
+        : "Not configured"
+    );
+
+    setText(
+      "firebaseStatus",
+      data.firebaseStatus || "Unknown"
+    );
+
+  } catch (error) {
+    setText("serverStatus", "Offline / Error");
+    setText("aiStatus", "Unknown");
+    setText("marketDataStatus", "Unknown");
+    setText("firebaseStatus", "Unknown");
+  }
+}
+
+// =================================
+// BROKER STATUS
+// =================================
+
+async function loadBrokerStatus() {
+  try {
+    const data = await apiRequest("/api/brokers/status");
+
+    const brokers = data.brokers || data;
+
+    const upstox =
+      brokers.upstox ||
+      brokers.Upstox ||
+      {};
+
+    const angel =
+      brokers.angelOne ||
+      brokers.angelone ||
+      brokers["Angel One"] ||
+      {};
+
+    setText(
+      "upstoxStatus",
+      upstox.status || "Not configured"
+    );
+
+    setText(
+      "angelStatus",
+      angel.status || "Not configured"
+    );
+
+  } catch (error) {
+    setText("upstoxStatus", "Unavailable");
+    setText("angelStatus", "Unavailable");
+  }
+}
+
+// =================================
+// REFRESH STATUS
+// =================================
+
+async function refreshAllStatus() {
+  await Promise.all([
+    loadServerStatus(),
+    loadBrokerStatus()
+  ]);
+}
+
+// =================================
+// SUBSCRIPTION BUTTONS
+// =================================
+
+$("proPlanButton")?.addEventListener("click", () => {
+  alert(
+    "Pro payment is not connected yet. No money will be charged."
+  );
 });
 
-window.addEventListener("resize",resizeCharts);
+$("premiumPlanButton")?.addEventListener("click", () => {
+  alert(
+    "Premium payment is not connected yet. No money will be charged."
+  );
+});
 
-/* REFERRAL LINK ON SIGNUP */
+// =================================
+// STOCK SEARCH EVENTS
+// =================================
 
-const params=new URLSearchParams(location.search);
-const incomingReferral=params.get("ref");
+$("searchStockButton")?.addEventListener(
+  "click",
+  () => searchStock()
+);
 
-if(incomingReferral && $("referralInput")){
- $("referralInput").value=incomingReferral.toUpperCase();
-}
+$("stockSymbolInput")?.addEventListener(
+  "keydown",
+  (event) => {
+    if (event.key === "Enter") {
+      searchStock();
+    }
+  }
+);
+
+document.querySelectorAll("[data-symbol]").forEach((button) => {
+  button.addEventListener("click", () => {
+    searchStock(button.dataset.symbol);
+  });
+});
+
+// =================================
+// STATUS BUTTON
+// =================================
+
+$("refreshStatusButton")?.addEventListener(
+  "click",
+  refreshAllStatus
+);
+
+// =================================
+// CHART RESPONSIVE RESIZE
+// =================================
+
+window.addEventListener("resize", () => {
+  chartInstances.forEach((chart) => {
+    try {
+      const container = chart.chartElement?.();
+
+      if (container) {
+        chart.applyOptions({
+          width: container.clientWidth
+        });
+      }
+    } catch (error) {
+      console.warn("Chart resize:", error);
+    }
+  });
+});
+
+// =================================
+// INITIAL PAGE SETUP
+// =================================
+
+refreshAllStatus();
+
+console.log("AI Stock Analyst 2027 frontend loaded.");
+
+/* ================================
+   END OF JAVASCRIPT
+================================ */
 
 </script>
 
 </body>
 </html>
-
