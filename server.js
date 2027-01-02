@@ -3,6 +3,7 @@ import { GoogleGenAI } from "@google/genai";
 import admin from "firebase-admin";
 import { Resend } from "resend";
 import path from "path";
+import crypto from "crypto";
 import { fileURLToPath } from "url";
 import brokersRouter from "./brokers.js";
 
@@ -15,24 +16,23 @@ const __dirname = path.dirname(__filename);
 app.use(express.json({ limit: "100kb" }));
 app.use("/api/brokers", brokersRouter);
 
-// ===============================
-// GEMINI AI CONFIGURATION
-// ===============================
+// =====================================
+// CONFIGURATION
+// =====================================
 
 const apiKey = process.env.GEMINI_API_KEY;
 const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const ai = apiKey ? new GoogleGenAI({ apiKey }) : null;
 
-// ===============================
-// BHARATSTOCK CONFIGURATION
-// ===============================
-
 const bharatStockKey = process.env.BHARATSTOCK_API_KEY;
 const bharatStockBase = "https://bharatstockapi.com";
 
-// ===============================
-// FIREBASE ADMIN CONFIGURATION
-// ===============================
+const resend = process.env.RESEND_API_KEY
+  ? new Resend(process.env.RESEND_API_KEY)
+  : null;
+
+const EMAIL_FROM =
+  process.env.RESEND_FROM_EMAIL || "onboarding@resend.dev";
 
 let firebaseAuth = null;
 let firestore = null;
@@ -59,17 +59,69 @@ try {
   console.error("Firebase initialization error:", error.message);
 }
 
-// ===============================
-// RESEND EMAIL CONFIGURATION
-// ===============================
+// =====================================
+// COMMON HELPERS
+// =====================================
 
-const resend = process.env.RESEND_API_KEY
-  ? new Resend(process.env.RESEND_API_KEY)
-  : null;
+function cleanString(value, max = 100) {
+  return String(value || "").trim().slice(0, max);
+}
 
-// ===============================
+function emailHash(email) {
+  return crypto
+    .createHash("sha256")
+    .update(email.toLowerCase())
+    .digest("hex");
+}
+
+function generateReferralCode() {
+  return crypto.randomBytes(5).toString("hex").toUpperCase();
+}
+
+function requireFirebase(res) {
+  if (!firebaseAuth || !firestore) {
+    res.status(503).json({
+      success: false,
+      error: "Firebase is not configured."
+    });
+    return false;
+  }
+
+  return true;
+}
+
+async function verifyUserToken(req) {
+  const token = req.headers.authorization?.replace(
+    /^Bearer\s+/i,
+    ""
+  );
+
+  if (!token || token.length > 10000) {
+    throw new Error("Valid login token is required.");
+  }
+
+  return firebaseAuth.verifyIdToken(token);
+}
+
+// =====================================
+// EMAIL OTP RATE LIMIT
+// =====================================
+
+const otpRequestTimes = new Map();
+
+function canSendOTP(email) {
+  const now = Date.now();
+  const last = otpRequestTimes.get(email) || 0;
+
+  if (now - last < 60000) return false;
+
+  otpRequestTimes.set(email, now);
+  return true;
+}
+
+// =====================================
 // DATA VALIDATION
-// ===============================
+// =====================================
 
 function getCloses(candles) {
   if (!Array.isArray(candles)) {
@@ -94,9 +146,9 @@ function getCloses(candles) {
   return closes;
 }
 
-// ===============================
-// EMA SERIES
-// ===============================
+// =====================================
+// EMA
+// =====================================
 
 function emaSeries(values, period) {
   if (!Array.isArray(values) || values.length < period) {
@@ -113,7 +165,8 @@ function emaSeries(values, period) {
   result.push(ema);
 
   for (let i = period; i < values.length; i++) {
-    ema = values[i] * multiplier +
+    ema =
+      values[i] * multiplier +
       ema * (1 - multiplier);
 
     result.push(ema);
@@ -130,9 +183,9 @@ function calculateEMA(values, period) {
   return Number(series[series.length - 1].toFixed(2));
 }
 
-// ===============================
-// RSI WILDER
-// ===============================
+// =====================================
+// RSI
+// =====================================
 
 function calculateRSI(values, period = 14) {
   if (values.length <= period) return null;
@@ -169,9 +222,9 @@ function calculateRSI(values, period = 14) {
   return Number((100 - 100 / (1 + rs)).toFixed(2));
 }
 
-// ===============================
-// MACD 12,26,9
-// ===============================
+// =====================================
+// MACD
+// =====================================
 
 function calculateMACD(values) {
   const fast = emaSeries(values, 12);
@@ -204,9 +257,9 @@ function calculateMACD(values) {
   };
 }
 
-// ===============================
+// =====================================
 // TECHNICAL INDICATORS
-// ===============================
+// =====================================
 
 function calculateIndicators(candles) {
   const closes = getCloses(candles);
@@ -226,13 +279,11 @@ function calculateIndicators(candles) {
     EMA50: ema50,
     EMA200: ema200,
     MACD: macdData,
-
     rsi14: rsi,
     ema9,
     ema20,
     ema50,
     ema200,
-
     macd: macdData?.macd ?? null,
     macdSignal: macdData?.signal ?? null,
     macdHistogram: macdData?.histogram ?? null,
@@ -240,9 +291,9 @@ function calculateIndicators(candles) {
   };
 }
 
-// ===============================
+// =====================================
 // SIGNAL ENGINE
-// ===============================
+// =====================================
 
 function calculateSignal(indicators, price) {
   const { RSI14, EMA20, EMA50, MACD } = indicators;
@@ -301,9 +352,9 @@ function calculateSignal(indicators, price) {
   };
 }
 
-// ===============================
-// ADVANCED ANALYSIS ENGINE
-// ===============================
+// =====================================
+// ADVANCED ANALYSIS
+// =====================================
 
 function calculateAdvancedPlan(rows, indicators, price, signal) {
   const recent = rows.slice(-20);
@@ -324,7 +375,6 @@ function calculateAdvancedPlan(rows, indicators, price, signal) {
   for (let i = Math.max(1, rows.length - 15); i < rows.length; i++) {
     const row = rows[i];
     const previousClose = Number(rows[i - 1].close);
-
     const high = Number(row.high);
     const low = Number(row.low);
 
@@ -422,9 +472,9 @@ function calculateAdvancedPlan(rows, indicators, price, signal) {
   };
 }
 
-// ===============================
+// =====================================
 // GEMINI AI REPORT
-// ===============================
+// =====================================
 
 async function generateAIAnalysis(stockData) {
   if (!ai) {
@@ -462,16 +512,13 @@ Return a detailed report.
     const response = await ai.models.generateContent({
       model,
       contents: prompt,
-      config: {
-        temperature: 0.3
-      }
+      config: { temperature: 0.3 }
     });
 
     return {
       status: "success",
       report: response.text || "AI report unavailable."
     };
-
   } catch (error) {
     console.error("Gemini error:", error.message);
 
@@ -482,17 +529,13 @@ Return a detailed report.
   }
 }
 
-// ===============================
-// HOME PAGE
-// ===============================
+// =====================================
+// HOME PAGE AND LOGO
+// =====================================
 
 app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "index.html"));
 });
-
-// ===============================
-// LOGO IMAGE
-// ===============================
 
 app.get("/Screenshot_20261227_102324.jpg", (req, res) => {
   res.sendFile(
@@ -500,9 +543,9 @@ app.get("/Screenshot_20261227_102324.jpg", (req, res) => {
   );
 });
 
-// ===============================
+// =====================================
 // HEALTH CHECK
-// ===============================
+// =====================================
 
 app.get("/api/health", (req, res) => {
   res.json({
@@ -522,63 +565,397 @@ app.get("/api/health", (req, res) => {
     automaticAIAnalysis: true,
     chartCandles: true,
     brokerRoutes: true,
+    emailOTP: Boolean(resend && firestore),
+    referralSystem: Boolean(firestore),
     service: "AI Stock Analyst 2027",
-    version: "7.0"
+    version: "8.0"
   });
 });
 
-// ===============================
-// FIREBASE LOGIN SESSION
-// ===============================
+// =====================================
+// SEND GMAIL OTP
+// =====================================
 
-app.post("/api/auth/session", async (req, res) => {
+app.post("/api/auth/email/send-otp", async (req, res) => {
   try {
-    if (!firebaseAuth || !firestore) {
+    if (!requireFirebase(res)) return;
+
+    if (!resend) {
       return res.status(503).json({
         success: false,
-        error: "Firebase is not configured."
+        error: "Email service is not configured."
       });
     }
 
-    const token = req.headers.authorization?.replace(
-      /^Bearer\s+/i,
-      ""
+    const email = cleanString(req.body?.email, 254).toLowerCase();
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({
+        success: false,
+        error: "Valid Gmail/email address is required."
+      });
+    }
+
+    if (!canSendOTP(email)) {
+      return res.status(429).json({
+        success: false,
+        error: "Please wait 60 seconds before requesting another OTP."
+      });
+    }
+
+    const otp = String(
+      crypto.randomInt(100000, 1000000)
     );
 
-    if (!token || token.length > 10000) {
-      return res.status(401).json({
+    const otpHash = crypto
+      .createHash("sha256")
+      .update(otp)
+      .digest("hex");
+
+    const otpRef = firestore
+      .collection("emailOtps")
+      .doc(emailHash(email));
+
+    await otpRef.set({
+      email,
+      otpHash,
+      attempts: 0,
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      expiresAt: admin.firestore.Timestamp.fromDate(
+        new Date(Date.now() + 10 * 60 * 1000)
+      )
+    });
+
+    const result = await resend.emails.send({
+      from: EMAIL_FROM,
+      to: [email],
+      subject: "Your AI Stock Analyst login OTP",
+      html: `
+        <div style="font-family:Arial;padding:20px">
+          <h2>AI Stock Analyst 2027</h2>
+          <p>Your login verification code is:</p>
+          <h1 style="letter-spacing:8px">${otp}</h1>
+          <p>This code expires in 10 minutes.</p>
+          <p>Do not share this code with anyone.</p>
+        </div>
+      `
+    });
+
+    if (result.error) {
+      await otpRef.delete();
+
+      return res.status(502).json({
         success: false,
-        error: "Valid login token is required."
+        error: "Could not send email. Check your Resend sender domain."
       });
     }
-
-    const decoded = await firebaseAuth.verifyIdToken(token);
-
-    const userRef = firestore
-      .collection("users")
-      .doc(decoded.uid);
-
-    await userRef.set({
-      uid: decoded.uid,
-      email: decoded.email || null,
-      phone: decoded.phone_number || null,
-      name: decoded.name || null,
-      lastLogin: admin.firestore.FieldValue.serverTimestamp()
-    }, { merge: true });
 
     res.json({
       success: true,
-      message: "Login verified successfully.",
-      user: {
-        uid: decoded.uid,
-        email: decoded.email || null,
-        phone: decoded.phone_number || null,
-        name: decoded.name || null
-      }
+      message: "OTP sent. Check your email inbox."
     });
 
   } catch (error) {
-    console.error("Firebase login error:", error.message);
+    console.error("Send OTP error:", error.message);
+
+    res.status(500).json({
+      success: false,
+      error: "Could not send OTP."
+    });
+  }
+});
+
+// =====================================
+// VERIFY GMAIL OTP
+// =====================================
+
+app.post("/api/auth/email/verify-otp", async (req, res) => {
+  try {
+    if (!requireFirebase(res)) return;
+
+    const email = cleanString(req.body?.email, 254).toLowerCase();
+    const otp = cleanString(req.body?.otp, 6);
+
+    if (
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+      !/^\d{6}$/.test(otp)
+    ) {
+      return res.status(400).json({
+        success: false,
+        error: "Valid email and 6-digit OTP are required."
+      });
+    }
+
+    const otpRef = firestore
+      .collection("emailOtps")
+      .doc(emailHash(email));
+
+    const otpSnapshot = await otpRef.get();
+
+    if (!otpSnapshot.exists) {
+      return res.status(400).json({
+        success: false,
+        error: "OTP not found. Request a new OTP."
+      });
+    }
+
+    const otpData = otpSnapshot.data();
+
+    if (
+      !otpData.expiresAt ||
+      otpData.expiresAt.toDate().getTime() < Date.now()
+    ) {
+      await otpRef.delete();
+
+      return res.status(400).json({
+        success: false,
+        error: "OTP expired. Request a new OTP."
+      });
+    }
+
+    if ((otpData.attempts || 0) >= 5) {
+      await otpRef.delete();
+
+      return res.status(429).json({
+        success: false,
+        error: "Too many incorrect attempts. Request a new OTP."
+      });
+    }
+
+    const suppliedHash = crypto
+      .createHash("sha256")
+      .update(otp)
+      .digest("hex");
+
+    if (suppliedHash !== otpData.otpHash) {
+      await otpRef.update({
+        attempts: admin.firestore.FieldValue.increment(1)
+      });
+
+      return res.status(400).json({
+        success: false,
+        error: "Incorrect OTP."
+      });
+    }
+
+    let user;
+
+    try {
+      user = await firebaseAuth.getUserByEmail(email);
+      user = await firebaseAuth.updateUser(user.uid, {
+        emailVerified: true
+      });
+    } catch (error) {
+      if (error.code !== "auth/user-not-found") throw error;
+
+      user = await firebaseAuth.createUser({
+        email,
+        emailVerified: true
+      });
+    }
+
+    const customToken = await firebaseAuth.createCustomToken(user.uid);
+
+    await otpRef.delete();
+
+    res.json({
+      success: true,
+      message: "Email verified successfully.",
+      customToken
+    });
+
+  } catch (error) {
+    console.error("Verify OTP error:", error.message);
+
+    res.status(500).json({
+      success: false,
+      error: "OTP verification failed."
+    });
+  }
+});
+
+// =====================================
+// FIREBASE LOGIN SESSION + REFERRALS
+// =====================================
+
+app.post("/api/auth/session", async (req, res) => {
+  try {
+    if (!requireFirebase(res)) return;
+
+    const decoded = await verifyUserToken(req);
+
+    // Only verified email or verified phone accounts can count.
+    const verifiedEmail =
+      decoded.email && decoded.email_verified === true;
+
+    const verifiedPhone = Boolean(decoded.phone_number);
+
+    if (!verifiedEmail && !verifiedPhone) {
+      return res.status(403).json({
+        success: false,
+        error: "Please verify your email or mobile number first."
+      });
+    }
+    const uid = decoded.uid;
+
+    const referralCodeInput = cleanString(
+      req.body?.referralCode,
+      30
+    ).toUpperCase();
+
+    const userRef = firestore.collection("users").doc(uid);
+    const claimRef = firestore.collection("referralClaims").doc(uid);
+
+    const ownReferralCode = generateReferralCode();
+
+    const result = await firestore.runTransaction(async transaction => {
+      // All reads happen before any writes.
+      const userSnapshot = await transaction.get(userRef);
+      const claimSnapshot = await transaction.get(claimRef);
+
+     let referralCodeRef = null;
+      let referralCodeSnapshot = null;
+      let referrerRef = null;
+      let referrerSnapshot = null;
+
+      if (!userSnapshot.exists && referralCodeInput) {
+        referralCodeRef = firestore
+          .collection("referralCodes")
+          .doc(referralCodeInput);
+
+        referralCodeSnapshot = await transaction.get(referralCodeRef);
+
+        if (referralCodeSnapshot.exists) {
+          const referrerUid = referralCodeSnapshot.data().uid;
+
+          if (referrerUid && referrerUid !== uid) {
+            referrerRef = firestore
+              .collection("users")
+              .doc(referrerUid);
+
+            referrerSnapshot = await transaction.get(referrerRef);
+          }
+        }
+      }
+      if (userSnapshot.exists) {
+        return {
+          isNewUser: false,
+          referralCount: userSnapshot.data().referralCount || 0,
+          rewardUnlocked: userSnapshot.data().rewardUnlocked || false,
+          referralCode: userSnapshot.data().referralCode || null,
+          subscription: userSnapshot.data().subscription || null
+        };
+      }
+
+      let referralCount = 0;
+      let rewardUnlocked = false;
+      let subscription = null;
+      let referralAccepted = false;
+
+      transaction.set(userRef, {
+        uid,
+        email: decoded.email || null,
+        phone: decoded.phone_number || null,
+        name: decoded.name || null,
+        referralCode: ownReferralCode,
+        referralCount: 0,
+        rewardUnlocked: false,
+        subscription: null,
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        lastLogin: admin.firestore.FieldValue.serverTimestamp()
+      });
+
+      transaction.set(
+        firestore.collection("referralCodes").doc(ownReferralCode),
+        {
+          uid,
+          createdAt: admin.firestore.FieldValue.serverTimestamp()
+        }
+      );
+
+      if (
+        !claimSnapshot.exists &&
+        referralCodeSnapshot?.exists &&
+        referrerRef &&
+        referrerSnapshot?.exists
+      ) {
+        const referrerData = referrerSnapshot.data();
+
+        referralCount = (referrerData.referralCount || 0) + 1;
+        rewardUnlocked = Boolean(referrerData.rewardUnlocked);
+
+        const claimAlreadyExists = claimSnapshot.exists;
+        if (!claimAlreadyExists) {
+          referralAccepted = true;
+
+          const update = {
+            referralCount,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+          };
+
+          if (referralCount >= 10 && !rewardUnlocked) {
+            const expiry = admin.firestore.Timestamp.fromDate(
+              new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+            );
+
+            rewardUnlocked = true;
+            subscription = {
+              plan: "PRO",
+              status: "active",
+              source: "referral_reward",
+              startedAt: admin.firestore.FieldValue.serverTimestamp(),
+              expiresAt: expiry
+            };
+
+            update.rewardUnlocked = true;
+            update.subscription = subscription;
+            }
+
+          transaction.update(referrerRef, update);
+
+          transaction.set(claimRef, {
+            referredUid: uid,
+            referrerUid: referrerData.uid,
+            referralCode: referralCodeInput,
+            createdAt: admin.firestore.FieldValue.serverTimestamp()
+          });
+        }
+      }
+
+      return {
+        isNewUser: true,
+        referralAccepted,
+        referralCount,
+        rewardUnlocked,
+        referralCode: ownReferralCode,
+        subscription
+      };
+    });
+
+    const latestUser = await userRef.get();
+    const userData = latestUser.data() || {};
+res.json({
+      success: true,
+      message: "Login verified successfully.",
+      isNewUser: result.isNewUser,
+      referralAccepted: result.referralAccepted || false,
+      user: {
+        uid,
+        email: decoded.email || null,
+        phone: decoded.phone_number || null,
+        name: decoded.name || null,
+        referralCode: userData.referralCode || result.referralCode,
+        referralCount: userData.referralCount || 0,
+        referralsNeeded: Math.max(
+          0,
+          10 - (userData.referralCount || 0)
+        ),
+        rewardUnlocked: userData.rewardUnlocked || false,
+        subscription: userData.subscription || null
+      }
+    });
+   } catch (error) {
+    console.error("Firebase session error:", error.message);
 
     res.status(401).json({
       success: false,
@@ -587,9 +964,101 @@ app.post("/api/auth/session", async (req, res) => {
   }
 });
 
-// ===============================
+// =====================================
+// REFERRAL STATUS
+// =====================================
+
+app.get("/api/referral/me", async (req, res) => {
+  try {
+    if (!requireFirebase(res)) return;
+
+    const decoded = await verifyUserToken(req);
+
+    const userRef = firestore
+      .collection("users")
+      .doc(decoded.uid);
+
+    const snapshot = await userRef.get();
+
+    if (!snapshot.exists) {
+      return res.status(404).json({
+        success: false,
+        error: "User profile not found."
+      });
+    }
+    const user = snapshot.data();
+
+    res.json({
+      success: true,
+      referralCode: user.referralCode || null,
+      referralCount: user.referralCount || 0,
+      referralsNeeded: Math.max(
+        0,
+        10 - (user.referralCount || 0)
+      ),
+      rewardUnlocked: user.rewardUnlocked || false,
+      subscription: user.subscription || null
+    });
+
+  } catch (error) {
+    res.status(401).json({
+      success: false,
+      error: "Could not load referral status."
+    });
+  }
+});
+// =====================================
+// SUBSCRIPTION STATUS
+// =====================================
+app.get("/api/subscription/status", async (req, res) => {
+  try {
+    if (!requireFirebase(res)) return;
+
+    const decoded = await verifyUserToken(req);
+
+    const snapshot = await firestore
+      .collection("users")
+      .doc(decoded.uid)
+      .get();
+
+    if (!snapshot.exists) {
+      return res.status(404).json({
+        success: false,
+        error: "User profile not found."
+      });
+    }
+
+    const user = snapshot.data();
+    const subscription = user.subscription || null;
+
+    let active = false;
+
+    if (subscription?.status === "active" && subscription.expiresAt) {
+      active =
+        subscription.expiresAt.toDate().getTime() > Date.now();
+    }
+
+    res.json({
+      success: true,
+      plan: active ? subscription.plan : "FREE",
+      active,
+      expiresAt: subscription?.expiresAt || null,
+      referralReward: Boolean(
+        active && subscription?.source === "referral_reward"
+      )
+    });
+
+  } catch (error) {
+    res.status(401).json({
+      success: false,
+      error: "Could not check subscription."
+    });
+  }
+});
+
+// =====================================
 // INDICATORS API
-// ===============================
+// =====================================
 
 app.post("/api/indicators", (req, res) => {
   try {
@@ -599,7 +1068,6 @@ app.post("/api/indicators", (req, res) => {
       success: true,
       indicators
     });
-
   } catch (error) {
     res.status(400).json({
       success: false,
@@ -608,9 +1076,9 @@ app.post("/api/indicators", (req, res) => {
   }
 });
 
-// ===============================
+// =====================================
 // SIGNAL API
-// ===============================
+// =====================================
 
 app.post("/api/signal", (req, res) => {
   try {
@@ -623,7 +1091,7 @@ app.post("/api/signal", (req, res) => {
 
     res.json({
       success: true,
-      symbol: String(req.body?.symbol || "UNKNOWN").slice(0, 30),
+      symbol: cleanString(req.body?.symbol || "UNKNOWN", 30),
       price,
       signal: result.signal,
       reason: result.reason,
@@ -631,7 +1099,6 @@ app.post("/api/signal", (req, res) => {
       liveData: false,
       disclaimer: "Educational technical signal only."
     });
-
   } catch (error) {
     res.status(400).json({
       success: false,
@@ -640,9 +1107,9 @@ app.post("/api/signal", (req, res) => {
   }
 });
 
-// ===============================
+// =====================================
 // BHARATSTOCK MARKET API
-// ===============================
+// =====================================
 
 app.get("/api/market/:symbol", async (req, res) => {
   try {
@@ -725,9 +1192,7 @@ app.get("/api/market/:symbol", async (req, res) => {
     }
 
     const rows = Array.from(dateMap.values())
-      .sort((a, b) =>
-        a.trade_date.localeCompare(b.trade_date)
-      );
+      .sort((a, b) => a.trade_date.localeCompare(b.trade_date));
 
     if (rows.length < 200) {
       return res.status(422).json({
@@ -837,9 +1302,9 @@ app.get("/api/market/:symbol", async (req, res) => {
   }
 });
 
-// ===============================
-// GEMINI ANALYZE API
-// ===============================
+// =====================================
+// GEMINI CHAT API
+// =====================================
 
 app.post("/api/chat", async (req, res) => {
   try {
@@ -874,8 +1339,15 @@ app.post("/api/chat", async (req, res) => {
 
     res.status(500).json({
       success: false,
-      error: "Chat failed",
-      details: error.message
+      error: "Chat failed"
     });
   }
+});
+
+// =====================================
+// SERVER START
+// =====================================
+
+app.listen(PORT, () => {
+  console.log("AI Stock Analyst 2027 running on port " + PORT);
 });
