@@ -1,227 +1,276 @@
 import express from "express";
 import { GoogleGenAI } from "@google/genai";
 import admin from "firebase-admin";
-import { Resend } from "resend";
 import path from "path";
 import crypto from "crypto";
 import { fileURLToPath } from "url";
 import brokersRouter from "./brokers.js";
 
 const app = express();
-const PORT = process.env.PORT || 10000;
+const PORT = process.env.PORT || 3000;
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// =====================================
-// EXPRESS CONFIGURATION
-// =====================================
+// ============================================
+// BASIC SECURITY HEADERS
+// ============================================
+
+app.disable("x-powered-by");
+
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+  next();
+});
 
 app.use(express.json({ limit: "100kb" }));
-app.use("/api/brokers", brokersRouter);
 
-// =====================================
-// API CONFIGURATION
-// =====================================
+// ============================================
+// BASIC REQUEST RATE LIMITER
+// ============================================
 
-const apiKey = process.env.GEMINI_API_KEY;
-const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+const requestBuckets = new Map();
 
-const ai = apiKey
-  ? new GoogleGenAI({ apiKey })
-  : null;
+function rateLimit({
+  windowMs = 60_000,
+  max = 60,
+  message = "Too many requests. Please try again later."
+} = {}) {
+  return (req, res, next) => {
+    const now = Date.now();
+    const key = `${req.ip}:${req.path}`;
 
-const bharatStockKey = process.env.BHARATSTOCK_API_KEY;
-const bharatStockBase = "https://bharatstockapi.com";
+    let bucket = requestBuckets.get(key);
 
-const resend = process.env.RESEND_API_KEY
-  ? new Resend(process.env.RESEND_API_KEY)
-  : null;
+    if (!bucket || now - bucket.start > windowMs) {
+      bucket = { start: now, count: 0 };
+    }
 
-const EMAIL_FROM =
-  process.env.RESEND_FROM_EMAIL || "onboarding@resend.dev";
+    bucket.count += 1;
+    requestBuckets.set(key, bucket);
 
-// =====================================
-// FIREBASE CONFIGURATION
-// =====================================
-
-let firebaseAuth = null;
-let firestore = null;
-let firebaseStatus = "not_configured";
-
-try {
-  const serviceAccountText =
-    process.env.FIREBASE_SERVICE_ACCOUNT;
-
-  if (serviceAccountText) {
-    const serviceAccount = JSON.parse(serviceAccountText);
-
-    if (admin.apps.length === 0) {
-      admin.initializeApp({
-        credential: admin.credential.cert(serviceAccount)
+    if (bucket.count > max) {
+      return res.status(429).json({
+        success: false,
+        message
       });
     }
 
-    firebaseAuth = admin.auth();
-    firestore = admin.firestore();
-
-    firebaseStatus = "connected";
-  }
-} catch (error) {
-  firebaseStatus = "error";
-  console.error(
-    "Firebase initialization error:",
-    error.message
-  );
+    next();
+  };
 }
 
-// =====================================
-// COMMON HELPERS
-// =====================================
+// Clean old rate-limit entries periodically on incoming requests.
+function cleanRateLimitBuckets() {
+  const now = Date.now();
 
-function cleanString(value, max = 100) {
-  return String(value || "").trim().slice(0, max);
+  for (const [key, bucket] of requestBuckets.entries()) {
+    if (now - bucket.start > 10 * 60_000) {
+      requestBuckets.delete(key);
+    }
+  }
+}
+
+// ============================================
+// JSON RESPONSE HELPERS
+// ============================================
+
+function sendError(res, status, message) {
+  return res.status(status).json({
+    success: false,
+    message
+  });
+}
+
+function cleanString(value, maxLength = 200) {
+  if (typeof value !== "string") return "";
+
+  return value
+    .trim()
+    .replace(/[<>]/g, "")
+    .slice(0, maxLength);
 }
 
 function emailHash(email) {
   return crypto
     .createHash("sha256")
-    .update(email.toLowerCase())
+    .update(String(email || "").toLowerCase())
     .digest("hex");
 }
 
 function generateReferralCode() {
-  return crypto.randomBytes(5)
+  return "AI" + crypto
+    .randomBytes(5)
     .toString("hex")
     .toUpperCase();
 }
 
-function requireFirebase(res) {
-  if (!firebaseAuth || !firestore) {
-    res.status(503).json({
-      success: false,
-      error: "Firebase is not configured."
+// ============================================
+// GEMINI AI CONFIGURATION
+// ============================================
+
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
+const GEMINI_MODEL =
+  process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+
+let genAI = null;
+
+if (GEMINI_API_KEY) {
+  genAI = new GoogleGenAI({
+    apiKey: GEMINI_API_KEY
+  });
+}
+
+// ============================================
+// BHARATSTOCK API CONFIGURATION
+// ============================================
+
+const BHARATSTOCK_API_KEY =
+  process.env.BHARATSTOCK_API_KEY || "";
+
+const BHARATSTOCK_BASE_URL =
+  "https://bharatstockapi.com";
+
+// ============================================
+// FIREBASE ADMIN CONFIGURATION
+// ============================================
+
+let firebaseApp = null;
+let firebaseAuth = null;
+let firestore = null;
+
+try {
+  const serviceAccountText =
+    process.env.FIREBASE_SERVICE_ACCOUNT || "";
+
+  if (serviceAccountText) {
+    const serviceAccount = JSON.parse(serviceAccountText);
+
+    firebaseApp = admin.initializeApp({
+      credential: admin.credential.cert(serviceAccount)
     });
 
-    return false;
-  }
+    firebaseAuth = admin.auth(firebaseApp);
+    firestore = admin.firestore(firebaseApp);
 
-  return true;
+    console.log("Firebase Admin connected.");
+  } else {
+    console.warn("FIREBASE_SERVICE_ACCOUNT is not configured.");
+  }
+} catch (error) {
+  console.error(
+    "Firebase Admin initialization failed:",
+    error.message
+  );
 }
+
+// ============================================
+// FIREBASE TOKEN VERIFICATION
+// ============================================
 
 async function verifyUserToken(req) {
-  const token = req.headers.authorization?.replace(
-    /^Bearer\s+/i,
-    ""
-  );
-
-  if (!token || token.length > 10000) {
-    throw new Error("Valid login token is required.");
+  if (!firebaseAuth) {
+    throw new Error("FIREBASE_NOT_CONFIGURED");
   }
 
-  return firebaseAuth.verifyIdToken(token);
+  const authorization = req.headers.authorization || "";
+
+  if (!authorization.startsWith("Bearer ")) {
+    throw new Error("MISSING_TOKEN");
+  }
+
+  const token = authorization.slice(7).trim();
+
+  if (!token) {
+    throw new Error("MISSING_TOKEN");
+  }
+
+  return await firebaseAuth.verifyIdToken(token, true);
 }
 
-// =====================================
-// OTP RATE LIMIT
-// =====================================
+async function requireAuth(req, res, next) {
+  try {
+    const decoded = await verifyUserToken(req);
 
-const otpRequestTimes = new Map();
+    if (
+      decoded.email_verified !== true ||
+      !decoded.email
+    ) {
+      return sendError(
+        res,
+        403,
+        "Please sign in with a verified Google account."
+      );
+    }
 
-function canSendOTP(email) {
-  const now = Date.now();
-  const last = otpRequestTimes.get(email) || 0;
+    req.user = decoded;
+    next();
+  } catch (error) {
+    if (error.message === "FIREBASE_NOT_CONFIGURED") {
+      return sendError(
+        res,
+        503,
+        "Authentication service is temporarily unavailable."
+      );
+    }
 
-  if (now - last < 60000) {
-    return false;
+    return sendError(
+      res,
+      401,
+      "Authentication required. Please sign in again."
+    );
   }
-
-  otpRequestTimes.set(email, now);
-  return true;
 }
 
-// =====================================
-// DATA VALIDATION
-// =====================================
+// ============================================
+// TECHNICAL INDICATOR HELPERS
+// ============================================
 
-function getCloses(candles) {
-  if (!Array.isArray(candles)) {
-    throw new Error("Candles must be an array.");
-  }
-
-  if (candles.length > 2000) {
-    throw new Error("Maximum 2000 candles allowed.");
-  }
-
-  const closes = candles.map(item =>
-    typeof item === "number"
-      ? item
-      : Number(item?.close)
-  );
-
-  if (
-    closes.length < 2 ||
-    closes.some(value =>
-      !Number.isFinite(value) || value <= 0
-    )
-  ) {
-    throw new Error("Invalid closing prices.");
-  }
-
-  return closes;
+function getCloses(rows) {
+  return rows
+    .map(row => Number(row.close))
+    .filter(value => Number.isFinite(value) && value > 0);
 }
-
-// =====================================
-// EMA
-// =====================================
 
 function emaSeries(values, period) {
-  if (
-    !Array.isArray(values) ||
-    values.length < period
-  ) {
+  if (!Array.isArray(values) || values.length === 0) {
     return [];
   }
 
   const multiplier = 2 / (period + 1);
+  const result = [];
 
-  let ema = values
-    .slice(0, period)
-    .reduce((sum, value) => sum + value, 0) / period;
+  let previous = values[0];
+  result.push(previous);
 
-  const result = Array(period - 1).fill(null);
+  for (let i = 1; i < values.length; i++) {
+    const current = values[i];
 
-  result.push(ema);
+    previous =
+      current * multiplier +
+      previous * (1 - multiplier);
 
-  for (let i = period; i < values.length; i++) {
-    ema =
-      values[i] * multiplier +
-      ema * (1 - multiplier);
-
-    result.push(ema);
+    result.push(previous);
   }
 
   return result;
 }
 
 function calculateEMA(values, period) {
-  const series = emaSeries(values, period);
-
-  if (!series.length) {
+  if (!values || values.length < period) {
     return null;
   }
 
-  return Number(
-    series[series.length - 1].toFixed(2)
-  );
+  const result = emaSeries(values, period);
+  return result.length ? result[result.length - 1] : null;
 }
 
-// =====================================
-// RSI
-// =====================================
-
 function calculateRSI(values, period = 14) {
-  if (values.length <= period) {
+  if (!Array.isArray(values) || values.length <= period) {
     return null;
   }
 
@@ -231,1335 +280,1281 @@ function calculateRSI(values, period = 14) {
   for (let i = 1; i <= period; i++) {
     const change = values[i] - values[i - 1];
 
-    gains += Math.max(change, 0);
-    losses += Math.max(-change, 0);
+    if (change > 0) gains += change;
+    else losses += Math.abs(change);
   }
 
-  let avgGain = gains / period;
-  let avgLoss = losses / period;
+  let averageGain = gains / period;
+  let averageLoss = losses / period;
 
-  for (
-    let i = period + 1;
-    i < values.length;
-    i++
-  ) {
+  for (let i = period + 1; i < values.length; i++) {
     const change = values[i] - values[i - 1];
 
-    avgGain =
-      (avgGain * (period - 1) +
-        Math.max(change, 0)) / period;
+    const gain = Math.max(change, 0);
+    const loss = Math.max(-change, 0);
 
-    avgLoss =
-      (avgLoss * (period - 1) +
-        Math.max(-change, 0)) / period;
+    averageGain =
+      ((averageGain * (period - 1)) + gain) / period;
+
+    averageLoss =
+      ((averageLoss * (period - 1)) + loss) / period;
   }
 
-  if (avgLoss === 0) {
-    return avgGain === 0 ? 50 : 100;
-  }
+  if (averageLoss === 0) return 100;
 
-  const rs = avgGain / avgLoss;
+  const relativeStrength = averageGain / averageLoss;
 
-  return Number(
-    (100 - 100 / (1 + rs)).toFixed(2)
-  );
+  return 100 - (100 / (1 + relativeStrength));
 }
 
-// =====================================
-// MACD
-// =====================================
-
 function calculateMACD(values) {
-  const fast = emaSeries(values, 12);
-  const slow = emaSeries(values, 26);
-
-  if (!fast.length || !slow.length) {
+  if (!Array.isArray(values) || values.length < 35) {
     return null;
   }
 
-  const macdLine = [];
+  const ema12 = emaSeries(values, 12);
+  const ema26 = emaSeries(values, 26);
 
-  for (let i = 0; i < values.length; i++) {
-    if (fast[i] === null || slow[i] === null) {
-      macdLine.push(null);
-    } else {
-      macdLine.push(fast[i] - slow[i]);
-    }
-  }
+  const macdLine = values.map((_, index) => {
+    return ema12[index] - ema26[index];
+  });
 
-  const validMacd = macdLine.filter(
-    value => value !== null
-  );
+  const signalLine = emaSeries(macdLine, 9);
 
-  const signalSeries = emaSeries(validMacd, 9);
+  const lastIndex = macdLine.length - 1;
 
-  if (!signalSeries.length) {
-    return null;
-  }
-
-  const macd = validMacd[validMacd.length - 1];
-  const signal =
-    signalSeries[signalSeries.length - 1];
+  const macd = macdLine[lastIndex];
+  const signal = signalLine[lastIndex];
 
   return {
-    macd: Number(macd.toFixed(4)),
-    signal: Number(signal.toFixed(4)),
-    histogram: Number(
-      (macd - signal).toFixed(4)
-    )
+    macd,
+    signal,
+    histogram: macd - signal
   };
 }
 
-// =====================================
-// TECHNICAL INDICATORS
-// =====================================
+function calculateIndicators(rows) {
+  const closes = getCloses(rows);
 
-function calculateIndicators(candles) {
-  const closes = getCloses(candles);
+  if (closes.length < 20) {
+    throw new Error(
+      "Not enough valid candle data to calculate indicators."
+    );
+  }
 
-  const rsi = calculateRSI(closes, 14);
+  const macd = calculateMACD(closes);
+
+  const rsi14 = calculateRSI(closes, 14);
   const ema9 = calculateEMA(closes, 9);
   const ema20 = calculateEMA(closes, 20);
   const ema50 = calculateEMA(closes, 50);
   const ema200 = calculateEMA(closes, 200);
 
-  const macdData = calculateMACD(closes);
-
   return {
-    candlesReceived: closes.length,
+    rsi14,
+    RSI14: rsi14,
 
-    RSI14: rsi,
+    ema9,
     EMA9: ema9,
+
+    ema20,
     EMA20: ema20,
+
+    ema50,
     EMA50: ema50,
+
+    ema200,
     EMA200: ema200,
 
-    MACD: macdData,
+    macd: macd ? macd.macd : null,
+    macdSignalLine: macd ? macd.signal : null,
+    macdHistogram: macd ? macd.histogram : null,
 
-    rsi14: rsi,
+    MACD: macd,
+
+    latestPrice: closes[closes.length - 1],
+    candleCount: closes.length
+  };
+}
+
+// ============================================
+// PART 2 CONTINUES BELOW
+// ============================================
+// ============================================
+// SIGNAL CALCULATION
+// ============================================
+
+function calculateSignal(indicators) {
+  const {
+    rsi14,
     ema9,
     ema20,
     ema50,
     ema200,
-
-    macd: macdData?.macd ?? null,
-    macdSignal: macdData?.signal ?? null,
-    macdHistogram: macdData?.histogram ?? null,
-    macdDetails: macdData
-  };
-}
-
-// =====================================
-// SIGNAL ENGINE
-// =====================================
-
-function calculateSignal(indicators, price) {
-  const {
-    RSI14,
-    EMA20,
-    EMA50,
     MACD
   } = indicators;
 
-  if (
-    RSI14 === null ||
-    EMA20 === null ||
-    EMA50 === null ||
-    MACD === null ||
-    !Number.isFinite(price)
-  ) {
-    return {
-      signal: "REVIEW",
-      reason: "Insufficient candle history."
-    };
+  let bullish = 0;
+  let bearish = 0;
+  const reasons = [];
+
+  if (rsi14 !== null) {
+    if (rsi14 >= 55 && rsi14 <= 70) {
+      bullish++;
+      reasons.push("RSI bullish momentum");
+    } else if (rsi14 < 40) {
+      bearish++;
+      reasons.push("RSI weakness");
+    } else if (rsi14 > 75) {
+      bearish++;
+      reasons.push("RSI overbought warning");
+    }
   }
 
-  if (RSI14 >= 70 || RSI14 <= 30) {
-    return {
-      signal: "REVIEW",
-      reason: "RSI extreme zone. Confirmation required."
-    };
+  if (ema9 !== null && ema20 !== null) {
+    if (ema9 > ema20) {
+      bullish++;
+      reasons.push("EMA 9 above EMA 20");
+    } else {
+      bearish++;
+      reasons.push("EMA 9 below EMA 20");
+    }
   }
 
-  let score = 0;
-
-  if (price > EMA20) score++;
-  else score--;
-
-  if (EMA20 > EMA50) score++;
-  else score--;
-
-  if (MACD.histogram > 0) score++;
-  else if (MACD.histogram < 0) score--;
-
-  if (RSI14 > 50 && RSI14 < 70) score++;
-  else if (RSI14 < 50 && RSI14 > 30) score--;
-
-  if (score >= 3) {
-    return {
-      signal: "BUY",
-      reason: "Multiple bullish technical conditions."
-    };
+  if (ema20 !== null && ema50 !== null) {
+    if (ema20 > ema50) {
+      bullish++;
+      reasons.push("EMA 20 above EMA 50");
+    } else {
+      bearish++;
+      reasons.push("EMA 20 below EMA 50");
+    }
   }
 
-  if (score <= -3) {
-    return {
-      signal: "SELL",
-      reason: "Multiple bearish technical conditions."
-    };
+  if (ema50 !== null && ema200 !== null) {
+    if (ema50 > ema200) {
+      bullish++;
+      reasons.push("EMA 50 above EMA 200");
+    } else {
+      bearish++;
+      reasons.push("EMA 50 below EMA 200");
+    }
   }
+
+  if (MACD) {
+    if (MACD.macd > MACD.signal) {
+      bullish++;
+      reasons.push("MACD bullish crossover");
+    } else {
+      bearish++;
+      reasons.push("MACD bearish crossover");
+    }
+  }
+
+  let signal = "REVIEW";
+
+  if (bullish >= 4 && bullish > bearish) {
+    signal = "BUY";
+  } else if (bearish >= 4 && bearish > bullish) {
+    signal = "SELL";
+  }
+
+  const total = bullish + bearish;
+
+  const confidenceScore = total
+    ? Math.round((Math.max(bullish, bearish) / total) * 100)
+    : 0;
 
   return {
-    signal: "HOLD",
-    reason: "Mixed technical conditions."
+    signal,
+    bullish,
+    bearish,
+    confidenceScore,
+    reasons
   };
 }
 
-// =====================================
-// ADVANCED ANALYSIS
-// =====================================
+// ============================================
+// ADVANCED TRADING PLAN
+// ============================================
 
-function calculateAdvancedPlan(
-  rows,
-  indicators,
-  price,
-  signal
-) {
-  const recent = rows.slice(-20);
-
-  const highs = recent
-    .map(row => Number(row.high))
-    .filter(value =>
-      Number.isFinite(value) && value > 0
+function calculateAdvancedPlan(rows, indicators, signalData) {
+  const validRows = rows.filter(row => {
+    return (
+      Number.isFinite(Number(row.close)) &&
+      Number(row.close) > 0
     );
+  });
 
-  const lows = recent
+  if (validRows.length < 20) {
+    return {
+      entryPrice: null,
+      entry: null,
+      stopLoss: null,
+      target1: null,
+      target2: null,
+      support: null,
+      resistance: null,
+      confidenceScore: 0,
+      planStatus: "INSUFFICIENT DATA",
+      status: "INSUFFICIENT DATA",
+      disclaimer: "Insufficient market data."
+    };
+  }
+
+  const latest = validRows[validRows.length - 1];
+
+  const price = Number(latest.close);
+
+  const recentRows = validRows.slice(-20);
+
+  const lows = recentRows
     .map(row => Number(row.low))
-    .filter(value =>
-      Number.isFinite(value) && value > 0
-    );
+    .filter(value => Number.isFinite(value) && value > 0);
+
+  const highs = recentRows
+    .map(row => Number(row.high))
+    .filter(value => Number.isFinite(value) && value > 0);
 
   const support = lows.length
     ? Math.min(...lows)
-    : null;
+    : price * 0.98;
 
   const resistance = highs.length
     ? Math.max(...highs)
-    : null;
+    : price * 1.02;
 
-  const trueRanges = [];
-
-  for (
-    let i = Math.max(1, rows.length - 15);
-    i < rows.length;
-    i++
-  ) {
-    const row = rows[i];
-
-    const previousClose =
-      Number(rows[i - 1].close);
-
-    const high = Number(row.high);
-    const low = Number(row.low);
-
-    if (
-      !Number.isFinite(high) ||
-      !Number.isFinite(low) ||
-      !Number.isFinite(previousClose) ||
-      high <= 0 ||
-      low <= 0
-    ) {
-      continue;
-    }
-
-    trueRanges.push(
-      Math.max(
-        high - low,
-        Math.abs(high - previousClose),
-        Math.abs(low - previousClose)
-      )
-    );
-  }
-
-  const atr = trueRanges.length
-    ? trueRanges.reduce((a, b) => a + b, 0) /
-      trueRanges.length
-    : null;
-
-  let score = 0;
-
-  if (indicators.EMA20 !== null) {
-    score += price > indicators.EMA20 ? 1 : -1;
-  }
-
-  if (
-    indicators.EMA50 !== null &&
-    indicators.EMA20 !== null
-  ) {
-    score +=
-      indicators.EMA20 > indicators.EMA50
-        ? 1
-        : -1;
-  }
-
-  if (indicators.macdHistogram !== null) {
-    score +=
-      indicators.macdHistogram > 0 ? 1 : -1;
-  }
-
-  if (indicators.RSI14 !== null) {
-    if (
-      indicators.RSI14 > 50 &&
-      indicators.RSI14 < 70
-    ) {
-      score++;
-    } else if (
-      indicators.RSI14 < 50 &&
-      indicators.RSI14 > 30
-    ) {
-      score--;
-    }
-  }
-
-  const confidenceScore = Math.min(
-    90,
-    50 + Math.abs(score) * 10
+  const range = Math.max(
+    resistance - support,
+    price * 0.01
   );
 
-  let entryPrice = null;
-  let stopLoss = null;
-  let target1 = null;
-  let target2 = null;
-  let riskRewardRatio = null;
+  const direction = signalData.signal;
 
-  if (
-    atr !== null &&
-    atr > 0 &&
-    (signal === "BUY" || signal === "SELL")
-  ) {
-    entryPrice = Number(price.toFixed(2));
+  let entryPrice = price;
+  let stopLoss;
+  let target1;
+  let target2;
 
-    if (signal === "BUY") {
-      stopLoss = Number(
-        (price - 1.5 * atr).toFixed(2)
-      );
+  if (direction === "BUY") {
+    stopLoss = Math.max(
+      support,
+      price - range * 0.5
+    );
 
-      target1 = Number(
-        (price + 1.5 * atr).toFixed(2)
-      );
+    target1 = price + range * 0.75;
+    target2 = price + range * 1.5;
+  } else if (direction === "SELL") {
+    stopLoss = Math.min(
+      resistance,
+      price + range * 0.5
+    );
 
-      target2 = Number(
-        (price + 3 * atr).toFixed(2)
-      );
-    } else {
-      stopLoss = Number(
-        (price + 1.5 * atr).toFixed(2)
-      );
-
-      target1 = Number(
-        (price - 1.5 * atr).toFixed(2)
-      );
-
-      target2 = Number(
-        (price - 3 * atr).toFixed(2)
-      );
-    }
-
-    riskRewardRatio = "1:1 / 1:2";
+    target1 = price - range * 0.75;
+    target2 = price - range * 1.5;
+  } else {
+    stopLoss = null;
+    target1 = null;
+    target2 = null;
   }
 
+  const round = value => {
+    if (!Number.isFinite(value)) return null;
+    return Number(value.toFixed(2));
+  };
+
   return {
-    confidenceScore,
-    confidenceType:
-      "Technical alignment score, not probability",
+    entryPrice: round(entryPrice),
+    entry: round(entryPrice),
 
-    support:
-      support !== null
-        ? Number(support.toFixed(2))
+    stopLoss: round(stopLoss),
+    target1: round(target1),
+    target2: round(target2),
+
+    support: round(support),
+    resistance: round(resistance),
+
+    confidenceScore: signalData.confidenceScore,
+
+    planStatus: direction,
+    status: direction,
+
+    riskRewardRatio:
+      direction === "BUY" || direction === "SELL"
+        ? 1.5
         : null,
-
-    resistance:
-      resistance !== null
-        ? Number(resistance.toFixed(2))
-        : null,
-
-    entryPrice,
-    stopLoss,
-    target1,
-    target2,
-    riskRewardRatio,
-
-    atr:
-      atr !== null
-        ? Number(atr.toFixed(2))
-        : null,
-
-    planStatus:
-      entryPrice !== null
-        ? `EDUCATIONAL ${signal} SETUP`
-        : "NO TRADE SETUP",
 
     disclaimer:
-      "Estimated levels using historical data. Not a guaranteed trading signal."
+      "AI-generated educational analysis only. " +
+      "Not investment advice. Verify market conditions " +
+      "before making any financial decision."
   };
 }
 
-// =====================================
-// GEMINI AI REPORT
-// =====================================
+// ============================================
+// MARKET DATA HELPERS
+// ============================================
 
-async function generateAIAnalysis(stockData) {
-  if (!ai) {
+function normalizeSymbol(symbol) {
+  return cleanString(symbol, 30)
+    .toUpperCase()
+    .replace(/[^A-Z0-9&_-]/g, "");
+}
+
+function normalizeMarketRow(row) {
+  const date =
+    row.trade_date ||
+    row.date ||
+    row.timestamp ||
+    row.datetime;
+
+  const close = Number(
+    row.close ??
+    row.closing_price ??
+    row.close_price ??
+    row.price
+  );
+
+  const open = Number(
+    row.open ??
+    row.open_price ??
+    close
+  );
+
+  const high = Number(
+    row.high ??
+    row.high_price ??
+    close
+  );
+
+  const low = Number(
+    row.low ??
+    row.low_price ??
+    close
+  );
+
+  if (!date || !Number.isFinite(close) || close <= 0) {
+    return null;
+  }
+
+  const dateString = String(date).slice(0, 10);
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
+    return null;
+  }
+
+  return {
+    trade_date: dateString,
+    open: Number.isFinite(open) && open > 0 ? open : close,
+    high: Number.isFinite(high) && high > 0 ? high : close,
+    low: Number.isFinite(low) && low > 0 ? low : close,
+    close
+  };
+}
+
+async function fetchMarketHistory(symbol) {
+  if (!BHARATSTOCK_API_KEY) {
+    throw new Error("MARKET_API_NOT_CONFIGURED");
+  }
+
+  const url =
+    `${BHARATSTOCK_BASE_URL}/v1/stocks/` +
+    `${encodeURIComponent(symbol)}/prices` +
+    "?page=1&page_size=250&exchange=NSE";
+
+  const response = await fetch(url, {
+    method: "GET",
+    headers: {
+      "Accept": "application/json",
+      "x-api-key": BHARATSTOCK_API_KEY
+    },
+    signal: AbortSignal.timeout(20000)
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      `MARKET_PROVIDER_ERROR_${response.status}`
+    );
+  }
+
+  const providerData = await response.json();
+
+  const rawRows = Array.isArray(providerData)
+    ? providerData
+    : Array.isArray(providerData.data)
+      ? providerData.data
+      : Array.isArray(providerData.data?.data)
+        ? providerData.data.data
+        : [];
+
+  const uniqueRows = new Map();
+
+  for (const item of rawRows) {
+    const row = normalizeMarketRow(item);
+
+    if (row) {
+      uniqueRows.set(row.trade_date, row);
+    }
+  }
+
+  return [...uniqueRows.values()].sort((a, b) => {
+    return a.trade_date.localeCompare(b.trade_date);
+  });
+}
+
+// ============================================
+// GEMINI AI ANALYSIS
+// ============================================
+
+async function generateAIAnalysis({
+  symbol,
+  price,
+  indicators,
+  signalData,
+  advancedPlan
+}) {
+  if (!genAI) {
     return {
       status: "unavailable",
-      report: "Gemini API key is not configured."
+      report: {
+        summary: "Gemini AI is not configured.",
+        analysis: "Please configure GEMINI_API_KEY in Render.",
+        risk: "AI analysis unavailable."
+      }
     };
   }
 
   const prompt = `
-You are AI Stock Analyst 2027.
+You are an educational Indian stock market analyst.
 
-Analyze this Indian NSE stock using the supplied data:
+Analyze the following market data.
 
-${JSON.stringify(stockData)}
+Stock: ${symbol}
+Latest price: ${price}
 
-Instructions:
-1. Reply in simple Hindi/Hinglish.
-2. Explain RSI, EMA and MACD.
-3. Explain bullish and bearish factors.
-4. Explain possible risks.
-5. Mention historical EOD data, not live.
-6. Never invent prices or news.
-7. Never guarantee profits.
-8. Never claim to execute trades.
-9. Use only the supplied advanced plan levels.
-10. Explain disagreements between indicators.
-11. Explain that confidence score is technical alignment, not probability.
-12. Treat signals as educational only.
+Technical indicators:
+RSI 14: ${indicators.rsi14}
+EMA 9: ${indicators.ema9}
+EMA 20: ${indicators.ema20}
+EMA 50: ${indicators.ema50}
+EMA 200: ${indicators.ema200}
 
-Return a detailed report.
+MACD: ${indicators.macd}
+MACD Signal: ${indicators.macdSignalLine}
+MACD Histogram: ${indicators.macdHistogram}
+
+Technical signal: ${signalData.signal}
+Bullish indicators: ${signalData.bullish}
+Bearish indicators: ${signalData.bearish}
+
+Support: ${advancedPlan.support}
+Resistance: ${advancedPlan.resistance}
+
+Return a clear report in simple Hinglish.
+
+Include:
+1. Market trend
+2. Technical indicator explanation
+3. Bullish and bearish factors
+4. Important risk factors
+5. Support and resistance explanation
+6. Educational conclusion
+
+Do not guarantee profits.
+Do not claim certainty about future prices.
+Do not present this as personalized financial advice.
 `;
 
   try {
-    const response = await ai.models.generateContent({
-      model,
-      contents: prompt,
-      config: {
-        temperature: 0.3
-      }
+    const result = await genAI.models.generateContent({
+      model: GEMINI_MODEL,
+      contents: prompt
     });
+
+    const reportText =
+      result.text ||
+      "AI analysis could not be generated.";
 
     return {
       status: "success",
-      report: response.text || "AI report unavailable."
+      report: {
+        summary: reportText,
+        analysis: reportText,
+        risk: "Stock market investments involve risk."
+      }
     };
   } catch (error) {
-    console.error("Gemini error:", error.message);
+    console.error("Gemini analysis error:", error.message);
 
     return {
       status: "error",
-      report: "Gemini analysis temporarily unavailable."
+      report: {
+        summary: "AI analysis is temporarily unavailable.",
+        analysis: "Please try again later.",
+        risk: "Always verify market data independently."
+      }
     };
   }
 }
-// =====================================
-// HOME PAGE AND LOGO
-// =====================================
+
+// ============================================
+// PART 3 CONTINUES BELOW
+// ============================================
+// ============================================
+// HOME PAGE
+// ============================================
 
 app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "index.html"));
 });
 
+// ============================================
+// WEBSITE LOGO
+// ============================================
+
 app.get("/Screenshot_20261227_102324.jpg", (req, res) => {
   res.sendFile(
-    path.join(__dirname, "Screenshot_20261227_102324.jpg")
+    path.join(__dirname, "Screenshot_20261227_102324.jpg"),
+    error => {
+      if (error && !res.headersSent) {
+        res.status(404).send("Logo not found.");
+      }
+    }
   );
 });
 
-// =====================================
+// ============================================
 // HEALTH CHECK
-// =====================================
+// ============================================
 
 app.get("/api/health", (req, res) => {
   res.json({
+    success: true,
     status: "online",
-    aiConfigured: Boolean(ai),
-    bharatStockConfigured: Boolean(bharatStockKey),
-    firebaseConfigured: Boolean(firebaseAuth),
-    firebaseStatus,
-    emailServiceConfigured: Boolean(resend),
-    indicatorsEngine: true,
-    macdSignalLine: true,
-    macdHistogram: true,
-    signalEngine: true,
-    advancedAnalysisEngine: true,
-    supportResistance: true,
-    atrRiskEngine: true,
-    automaticAIAnalysis: true,
-    chartCandles: true,
-    brokerRoutes: true,
-    emailOTP: Boolean(resend && firestore),
-    referralSystem: Boolean(firestore),
     service: "AI Stock Analyst 2027",
-    version: "9.0"
+    version: "10.0",
+
+    firebaseConfigured: Boolean(firebaseAuth),
+    aiConfigured: Boolean(genAI),
+    marketApiConfigured: Boolean(BHARATSTOCK_API_KEY),
+
+    indicatorsEngine: true,
+    signalEngine: true,
+    advancedPlanEngine: true,
+    referralSystem: Boolean(firestore),
+
+    timestamp: new Date().toISOString()
   });
 });
 
-// =====================================
-// SEND EMAIL OTP
-// =====================================
+// ============================================
+// GOOGLE AUTH SESSION
+// ============================================
 
-app.post("/api/auth/email/send-otp", async (req, res) => {
-  try {
-    if (!requireFirebase(res)) return;
-
-    if (!resend) {
-      return res.status(503).json({
-        success: false,
-        error: "Email service is not configured."
-      });
-    }
-
-    const email = cleanString(
-      req.body?.email,
-      254
-    ).toLowerCase();
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return res.status(400).json({
-        success: false,
-        error: "Valid email address is required."
-      });
-    }
-
-    if (!canSendOTP(email)) {
-      return res.status(429).json({
-        success: false,
-        error: "Please wait 60 seconds before requesting another OTP."
-      });
-    }
-
-    const otp = String(
-      crypto.randomInt(100000, 1000000)
-    );
-
-    const otpHash = crypto
-      .createHash("sha256")
-      .update(otp)
-      .digest("hex");
-
-    const otpRef = firestore
-      .collection("emailOtps")
-      .doc(emailHash(email));
-
-    await otpRef.set({
-      email,
-      otpHash,
-      attempts: 0,
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
-      expiresAt: admin.firestore.Timestamp.fromDate(
-        new Date(Date.now() + 10 * 60 * 1000)
-      )
-    });
-
-    const result = await resend.emails.send({
-      from: EMAIL_FROM,
-      to: [email],
-      subject: "Your AI Stock Analyst login OTP",
-      html: `
-        <div style="font-family:Arial;padding:20px">
-          <h2>AI Stock Analyst 2027</h2>
-          <p>Your login verification code is:</p>
-          <h1 style="letter-spacing:8px">${otp}</h1>
-          <p>This code expires in 10 minutes.</p>
-          <p>Do not share this code with anyone.</p>
-        </div>
-      `
-    });
-
-    if (result.error) {
-      await otpRef.delete();
-
-      return res.status(502).json({
-        success: false,
-        error: "Could not send email. Check your Resend sender domain."
-      });
-    }
-
-    res.json({
-      success: true,
-      message: "OTP sent. Check your email inbox."
-    });
-
-  } catch (error) {
-    console.error("Send OTP error:", error.message);
-
-    res.status(500).json({
-      success: false,
-      error: "Could not send OTP."
-    });
-  }
-});
-
-// =====================================
-// VERIFY EMAIL OTP
-// =====================================
-
-app.post("/api/auth/email/verify-otp", async (req, res) => {
-  try {
-    if (!requireFirebase(res)) return;
-
-    const email = cleanString(
-      req.body?.email,
-      254
-    ).toLowerCase();
-
-    const otp = cleanString(
-      req.body?.otp,
-      6
-    );
-
-    if (
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-      !/^\d{6}$/.test(otp)
-    ) {
-      return res.status(400).json({
-        success: false,
-        error: "Valid email and 6-digit OTP are required."
-      });
-    }
-
-    const otpRef = firestore
-      .collection("emailOtps")
-      .doc(emailHash(email));
-
-    const otpSnapshot = await otpRef.get();
-
-    if (!otpSnapshot.exists) {
-      return res.status(400).json({
-        success: false,
-        error: "OTP not found. Request a new OTP."
-      });
-    }
-
-    const otpData = otpSnapshot.data();
-
-    if (
-      !otpData.expiresAt ||
-      otpData.expiresAt.toDate().getTime() < Date.now()
-    ) {
-      await otpRef.delete();
-
-      return res.status(400).json({
-        success: false,
-        error: "OTP expired. Request a new OTP."
-      });
-    }
-
-    if ((otpData.attempts || 0) >= 5) {
-      await otpRef.delete();
-
-      return res.status(429).json({
-        success: false,
-        error: "Too many incorrect attempts. Request a new OTP."
-      });
-    }
-
-    const suppliedHash = crypto
-      .createHash("sha256")
-      .update(otp)
-      .digest("hex");
-
-    if (suppliedHash !== otpData.otpHash) {
-      await otpRef.update({
-        attempts: admin.firestore.FieldValue.increment(1)
-      });
-
-      return res.status(400).json({
-        success: false,
-        error: "Incorrect OTP."
-      });
-    }
-
-    let user;
-
+app.post(
+  "/api/auth/session",
+  rateLimit({
+    windowMs: 60_000,
+    max: 15,
+    message: "Too many login attempts. Try again later."
+  }),
+  async (req, res) => {
     try {
-      user = await firebaseAuth.getUserByEmail(email);
+      const decoded = await verifyUserToken(req);
 
-      user = await firebaseAuth.updateUser(user.uid, {
-        emailVerified: true
+      if (
+        decoded.email_verified !== true ||
+        !decoded.email
+      ) {
+        return sendError(
+          res,
+          403,
+          "Verified Google email is required."
+        );
+      }
+
+      if (!firestore) {
+        return sendError(
+          res,
+          503,
+          "User database is temporarily unavailable."
+        );
+      }
+
+      const uid = decoded.uid;
+      const email = decoded.email.toLowerCase();
+
+      const displayName = cleanString(
+        decoded.name || email.split("@")[0],
+        100
+      );
+
+      const requestedReferralCode = cleanString(
+        req.body?.referralCode || "",
+        30
+      ).toUpperCase();
+
+      const userRef = firestore
+        .collection("users")
+        .doc(uid);
+
+      const result = await firestore.runTransaction(
+        async transaction => {
+          const userSnapshot =
+            await transaction.get(userRef);
+
+          if (userSnapshot.exists) {
+            const existingUser = userSnapshot.data();
+
+            transaction.set(
+              userRef,
+              {
+                lastLogin: admin.firestore.FieldValue.serverTimestamp(),
+                email,
+                displayName
+              },
+              { merge: true }
+            );
+
+            return {
+              isNewUser: false,
+              referralCode: existingUser.referralCode || "",
+              referralCount: existingUser.referralCount || 0,
+              subscription: existingUser.subscription || {
+                plan: "FREE",
+                active: true
+              }
+            };
+          }
+
+          let referralOwnerRef = null;
+          let referralOwnerSnapshot = null;
+
+          if (requestedReferralCode) {
+            const referralQuery = firestore
+              .collection("users")
+              .where(
+                "referralCode",
+                "==",
+                requestedReferralCode
+              )
+              .limit(1);
+
+            const referralResult =
+              await transaction.get(referralQuery);
+
+            if (!referralResult.empty) {
+              const ownerDocument =
+                referralResult.docs[0];
+
+              if (ownerDocument.id !== uid) {
+                referralOwnerRef = ownerDocument.ref;
+                referralOwnerSnapshot = ownerDocument;
+              }
+            }
+          }
+
+          const newReferralCode = generateReferralCode();
+
+          const newUser = {
+            uid,
+            email,
+            emailHash: emailHash(email),
+            displayName,
+
+            referralCode: newReferralCode,
+            referredBy: referralOwnerRef
+              ? referralOwnerRef.id
+              : null,
+
+            referralCount: 0,
+            referralReward: "NONE",
+
+            subscription: {
+              plan: "FREE",
+              active: true,
+              expiresAt: null
+            },
+
+            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+            lastLogin: admin.firestore.FieldValue.serverTimestamp()
+          };
+
+          transaction.set(userRef, newUser);
+
+          if (referralOwnerRef && referralOwnerSnapshot) {
+            const ownerData = referralOwnerSnapshot.data();
+
+            const newCount =
+              Number(ownerData.referralCount || 0) + 1;
+
+            const ownerUpdate = {
+              referralCount: newCount
+            };
+
+            if (newCount >= 10) {
+              ownerUpdate.referralReward = "PRO_30_DAYS";
+
+              ownerUpdate.subscription = {
+                plan: "PRO",
+                active: true,
+                expiresAt: admin.firestore.Timestamp.fromDate(
+                  new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+                )
+              };
+            }
+
+            transaction.set(
+              referralOwnerRef,
+              ownerUpdate,
+              { merge: true }
+            );
+          }
+
+          return {
+            isNewUser: true,
+            referralCode: newReferralCode,
+            referralCount: 0,
+            subscription: {
+              plan: "FREE",
+              active: true
+            }
+          };
+        }
+      );
+
+      return res.json({
+        success: true,
+        message: "Google account session verified.",
+        user: {
+          uid,
+          email,
+          displayName
+        },
+        isNewUser: result.isNewUser,
+        referralCode: result.referralCode,
+        referralCount: result.referralCount,
+        subscription: result.subscription
       });
 
     } catch (error) {
-      if (error.code !== "auth/user-not-found") {
-        throw error;
-      }
-
-      user = await firebaseAuth.createUser({
-        email,
-        emailVerified: true
-      });
-    }
-
-    const customToken =
-      await firebaseAuth.createCustomToken(user.uid);
-
-    await otpRef.delete();
-
-    res.json({
-      success: true,
-      message: "Email verified successfully.",
-      customToken
-    });
-
-  } catch (error) {
-    console.error("Verify OTP error:", error.message);
-
-    res.status(500).json({
-      success: false,
-      error: "OTP verification failed."
-    });
-  }
-});
-
-// =====================================
-// FIREBASE LOGIN SESSION + REFERRALS
-// =====================================
-
-app.post("/api/auth/session", async (req, res) => {
-  try {
-    if (!requireFirebase(res)) return;
-
-    const decoded = await verifyUserToken(req);
-
-    const verifiedEmail =
-      decoded.email &&
-      decoded.email_verified === true;
-
-    const verifiedPhone =
-      Boolean(decoded.phone_number);
-
-    if (!verifiedEmail && !verifiedPhone) {
-      return res.status(403).json({
-        success: false,
-        error: "Please verify your email or mobile number first."
-      });
-    }
-
-    const uid = decoded.uid;
-
-    const referralCodeInput = cleanString(
-      req.body?.referralCode,
-      30
-    ).toUpperCase();
-
-    const userRef = firestore
-      .collection("users")
-      .doc(uid);
-
-    const claimRef = firestore
-      .collection("referralClaims")
-      .doc(uid);
-
-    const ownReferralCode = generateReferralCode();
-
-    const result = await firestore.runTransaction(
-      async transaction => {
-        const userSnapshot = await transaction.get(userRef);
-        const claimSnapshot = await transaction.get(claimRef);
-
-        if (userSnapshot.exists) {
-          return {
-            isNewUser: false,
-            referralAccepted: false
-          };
-        }
-
-        let referralCodeRef = null;
-        let referralCodeSnapshot = null;
-        let referrerRef = null;
-        let referrerSnapshot = null;
-
-        if (referralCodeInput) {
-          referralCodeRef = firestore
-            .collection("referralCodes")
-            .doc(referralCodeInput);
-
-          referralCodeSnapshot =
-            await transaction.get(referralCodeRef);
-
-          if (referralCodeSnapshot.exists) {
-            const referrerUid =
-              referralCodeSnapshot.data().uid;
-
-            if (referrerUid && referrerUid !== uid) {
-              referrerRef = firestore
-                .collection("users")
-                .doc(referrerUid);
-
-              referrerSnapshot =
-                await transaction.get(referrerRef);
-            }
-          }
-        }
-
-        let referralAccepted = false;
-        let referralCount = 0;
-        let rewardUnlocked = false;
-        let subscription = null;
-
-        transaction.set(userRef, {
-          uid,
-          email: decoded.email || null,
-          phone: decoded.phone_number || null,
-          name: decoded.name || null,
-          referralCode: ownReferralCode,
-          referralCount: 0,
-          rewardUnlocked: false,
-          subscription: null,
-          createdAt: admin.firestore.FieldValue.serverTimestamp(),
-          lastLogin: admin.firestore.FieldValue.serverTimestamp()
-        });
-
-        transaction.set(
-          firestore.collection("referralCodes").doc(ownReferralCode),
-          {
-            uid,
-            createdAt: admin.firestore.FieldValue.serverTimestamp()
-          }
-        );
-
-        if (
-          !claimSnapshot.exists &&
-          referralCodeSnapshot?.exists &&
-          referrerRef &&
-          referrerSnapshot?.exists
-        ) {
-          const referrerData = referrerSnapshot.data();
-
-          referralCount =
-            (referrerData.referralCount || 0) + 1;
-
-          rewardUnlocked =
-            Boolean(referrerData.rewardUnlocked);
-
-          referralAccepted = true;
-
-          const update = {
-            referralCount,
-            updatedAt: admin.firestore.FieldValue.serverTimestamp()
-          };
-
-          if (referralCount >= 10 && !rewardUnlocked) {
-            const expiry =
-              admin.firestore.Timestamp.fromDate(
-                new Date(
-                  Date.now() + 30 * 24 * 60 * 60 * 1000
-                )
-              );
-
-            rewardUnlocked = true;
-
-            subscription = {
-              plan: "PRO",
-              status: "active",
-              source: "referral_reward",
-              startedAt: admin.firestore.FieldValue.serverTimestamp(),
-              expiresAt: expiry
-            };
-
-            update.rewardUnlocked = true;
-            update.subscription = subscription;
-          }
-
-          transaction.update(referrerRef, update);
-
-          transaction.set(claimRef, {
-            referredUid: uid,
-            referrerUid: referrerData.uid,
-            referralCode: referralCodeInput,
-            createdAt: admin.firestore.FieldValue.serverTimestamp()
-          });
-        }
-
-        return {
-          isNewUser: true,
-          referralAccepted,
-          referralCount: 0,
-          rewardUnlocked: false,
-          referralCode: ownReferralCode,
-          subscription: null
-        };
-      }
-    );
-
-    const latestUser = await userRef.get();
-    const userData = latestUser.data() || {};
-
-    res.json({
-      success: true,
-      message: "Login verified successfully.",
-      isNewUser: result.isNewUser,
-      referralAccepted: result.referralAccepted || false,
-      user: {
-        uid,
-        email: decoded.email || null,
-        phone: decoded.phone_number || null,
-        name: decoded.name || null,
-        referralCode:
-          userData.referralCode || result.referralCode,
-        referralCount: userData.referralCount || 0,
-        referralsNeeded: Math.max(
-          0,
-          10 - (userData.referralCount || 0)
-        ),
-        rewardUnlocked: userData.rewardUnlocked || false,
-        subscription: userData.subscription || null
-      }
-    });
-
-  } catch (error) {
-    console.error("Firebase session error:", error.message);
-
-    res.status(401).json({
-      success: false,
-      error: "Login verification failed."
-    });
-  }
-});
-
-// =====================================
-// REFERRAL STATUS
-// =====================================
-
-app.get("/api/referral/me", async (req, res) => {
-  try {
-    if (!requireFirebase(res)) return;
-
-    const decoded = await verifyUserToken(req);
-
-    const snapshot = await firestore
-      .collection("users")
-      .doc(decoded.uid)
-      .get();
-
-    if (!snapshot.exists) {
-      return res.status(404).json({
-        success: false,
-        error: "User profile not found."
-      });
-    }
-
-    const user = snapshot.data();
-
-    res.json({
-      success: true,
-      referralCode: user.referralCode || null,
-      referralCount: user.referralCount || 0,
-      referralsNeeded: Math.max(
-        0,
-        10 - (user.referralCount || 0)
-      ),
-      rewardUnlocked: user.rewardUnlocked || false,
-      subscription: user.subscription || null
-    });
-
-  } catch (error) {
-    res.status(401).json({
-      success: false,
-      error: "Could not load referral status."
-    });
-  }
-});
-
-// =====================================
-// SUBSCRIPTION STATUS
-// =====================================
-
-app.get("/api/subscription/status", async (req, res) => {
-  try {
-    if (!requireFirebase(res)) return;
-
-    const decoded = await verifyUserToken(req);
-
-    const snapshot = await firestore
-      .collection("users")
-      .doc(decoded.uid)
-      .get();
-
-    if (!snapshot.exists) {
-      return res.status(404).json({
-        success: false,
-        error: "User profile not found."
-      });
-    }
-
-    const user = snapshot.data();
-    const subscription = user.subscription || null;
-
-    let active = false;
-
-    if (
-      subscription?.status === "active" &&
-      subscription.expiresAt
-    ) {
-      active =
-        subscription.expiresAt.toDate().getTime() >
-        Date.now();
-    }
-
-    res.json({
-      success: true,
-      plan: active ? subscription.plan : "FREE",
-      active,
-      expiresAt: subscription?.expiresAt || null,
-      referralReward: Boolean(
-        active &&
-        subscription?.source === "referral_reward"
-      )
-    });
-
-  } catch (error) {
-    res.status(401).json({
-      success: false,
-      error: "Could not check subscription."
-    });
-  }
-});
-
-// =====================================
-// INDICATORS API
-// =====================================
-
-app.post("/api/indicators", (req, res) => {
-  try {
-    const indicators =
-      calculateIndicators(req.body?.candles);
-
-    res.json({
-      success: true,
-      indicators
-    });
-
-  } catch (error) {
-    res.status(400).json({
-      success: false,
-      error: error.message
-    });
-  }
-});
-
-// =====================================
-// SIGNAL API
-// =====================================
-
-app.post("/api/signal", (req, res) => {
-  try {
-    const candles = req.body?.candles;
-
-    const closes = getCloses(candles);
-    const indicators = calculateIndicators(candles);
-
-    const price = closes[closes.length - 1];
-
-    const result =
-      calculateSignal(indicators, price);
-
-    res.json({
-      success: true,
-      symbol: cleanString(
-        req.body?.symbol || "UNKNOWN",
-        30
-      ),
-      price,
-      signal: result.signal,
-      reason: result.reason,
-      indicators,
-      liveData: false,
-      disclaimer: "Educational technical signal only."
-    });
-
-  } catch (error) {
-    res.status(400).json({
-      success: false,
-      error: error.message
-    });
-  }
-});
-
-// =====================================
-// BHARATSTOCK MARKET API
-// =====================================
-
-app.get("/api/market/:symbol", async (req, res) => {
-  try {
-    if (!bharatStockKey) {
-      return res.status(503).json({
-        success: false,
-        error: "BharatStock API key is not configured."
-      });
-    }
-
-    const symbol = String(req.params.symbol || "")
-      .trim()
-      .toUpperCase();
-
-    if (!/^[A-Z0-9.&-]{1,30}$/.test(symbol)) {
-      return res.status(400).json({
-        success: false,
-        error: "Invalid stock symbol."
-      });
-    }
-
-    const url =
-      `${bharatStockBase}/v1/stocks/${encodeURIComponent(symbol)}/prices` +
-      "?page=1&page_size=250&exchange=NSE";
-
-    const providerResponse = await fetch(url, {
-      method: "GET",
-      headers: {
-        "X-API-Key": bharatStockKey,
-        "Accept": "application/json"
-      },
-      signal: AbortSignal.timeout(20000)
-    });
-
-    const providerData =
-      await providerResponse.json().catch(() => ({}));
-
-    if (!providerResponse.ok) {
       console.error(
-        "BharatStock error:",
-        providerResponse.status
+        "Google session error:",
+        error.message
       );
 
-      return res.status(
-        providerResponse.status === 429 ? 429 : 502
-      ).json({
-        success: false,
-        error:
-          providerResponse.status === 401
-            ? "BharatStock API key is invalid."
-            : providerResponse.status === 429
-            ? "BharatStock request limit reached."
-            : providerResponse.status === 404
-            ? "Stock symbol not found."
-            : "Market data provider request failed."
-      });
-    }
-
-    if (
-      !Array.isArray(providerData.data) ||
-      !providerData.data.length
-    ) {
-      return res.status(404).json({
-        success: false,
-        error: "No price history found."
-      });
-    }
-
-    const dateMap = new Map();
-
-    for (const row of providerData.data) {
-      if (!row || !row.trade_date) continue;
-
-      const close = Number(row.close);
-
-      if (!Number.isFinite(close) || close <= 0) {
-        continue;
+      if (error.message === "FIREBASE_NOT_CONFIGURED") {
+        return sendError(
+          res,
+          503,
+          "Firebase authentication is not configured."
+        );
       }
 
-      const date = String(row.trade_date).slice(0, 10);
-
-      if (!date || Number.isNaN(Date.parse(date))) {
-        continue;
-      }
-
-      dateMap.set(date, {
-        ...row,
-        close,
-        trade_date: date
-      });
-    }
-
-    const rows = Array.from(dateMap.values())
-      .sort((a, b) =>
-        a.trade_date.localeCompare(b.trade_date)
+      return sendError(
+        res,
+        401,
+        "Google login verification failed."
       );
-
-    if (rows.length < 200) {
-      return res.status(422).json({
-        success: false,
-        error: "At least 200 valid daily prices are required.",
-        candlesReceived: rows.length
-      });
     }
-
-    const candles = rows.map(row => ({
-      close: Number(row.close)
-    }));
-
-    const indicators = calculateIndicators(candles);
-
-    const price =
-      candles[candles.length - 1].close;
-
-    const result =
-      calculateSignal(indicators, price);
-
-    const advancedPlan = calculateAdvancedPlan(
-      rows,
-      indicators,
-      price,
-      result.signal
-    );
-
-    const tradeDate =
-      rows[rows.length - 1].trade_date;
-
-    const chartCandles = rows
-      .map(row => {
-        const open = Number(row.open);
-        const high = Number(row.high);
-        const low = Number(row.low);
-        const close = Number(row.close);
-
-        const valid =
-          [open, high, low, close].every(
-            value =>
-              Number.isFinite(value) &&
-              value > 0
-          ) &&
-          high >= Math.max(open, close, low) &&
-          low <= Math.min(open, close, high);
-
-        if (!valid) return null;
-
-        return {
-          time: row.trade_date,
-          open,
-          high,
-          low,
-          close
-        };
-      })
-      .filter(Boolean);
-
-    const emaDebug = {
-      firstFiveCloses:
-        candles.slice(0, 5).map(c => c.close),
-
-      lastTenCloses:
-        candles.slice(-10).map(c => c.close),
-
-      latestClose: price,
-      ema9: indicators.EMA9,
-      ema20: indicators.EMA20,
-      ema50: indicators.EMA50,
-      ema200: indicators.EMA200,
-      candlesReceived: candles.length,
-      uniqueDates: rows.length,
-      firstDate: rows[0].trade_date,
-      lastDate: tradeDate
-    };
-
-    const stockData = {
-      symbol,
-      exchange: "NSE",
-      price,
-      tradeDate,
-      dataType: "Historical EOD",
-      liveData: false,
-      candlesReceived: candles.length,
-      signal: result.signal,
-      reason: result.reason,
-      indicators,
-      advancedPlan
-    };
-
-    const aiResult =
-      await generateAIAnalysis(stockData);
-
-    res.json({
-      success: true,
-      source: "BharatStock",
-      ...stockData,
-      chartDataAvailable: chartCandles.length > 0,
-      chartCandles,
-      emaDebug,
-      advancedPlan,
-      aiAnalysisStatus: aiResult.status,
-      aiAnalysis: aiResult.report,
-      disclaimer:
-        "Historical end-of-day data. Educational analysis only."
-    });
-
-  } catch (error) {
-    console.error(
-      "Market data error:",
-      error.message
-    );
-
-    res.status(500).json({
-      success: false,
-      error:
-        error.name === "TimeoutError"
- ? "Market data request timed out."
-          : "Could not retrieve market data."
-    });
   }
-});
+);
 
-// =====================================
+// ============================================
+// REFERRAL ACCOUNT INFORMATION
+// ============================================
+
+app.get(
+  "/api/referral/me",
+  requireAuth,
+  async (req, res) => {
+    try {
+      if (!firestore) {
+        return sendError(
+          res,
+          503,
+          "Database unavailable."
+        );
+      }
+
+      const userRef = firestore
+        .collection("users")
+        .doc(req.user.uid);
+
+      const snapshot = await userRef.get();
+
+      if (!snapshot.exists) {
+        return sendError(
+          res,
+          404,
+          "User account not found."
+        );
+      }
+
+      const user = snapshot.data();
+
+      return res.json({
+        success: true,
+        referralCode: user.referralCode || "",
+        referralCount: Number(user.referralCount || 0),
+        referralReward: user.referralReward || "NONE",
+        referredBy: user.referredBy || null
+      });
+
+    } catch (error) {
+      console.error("Referral error:", error.message);
+
+      return sendError(
+        res,
+        500,
+        "Could not load referral information."
+      );
+    }
+  }
+);
+
+// ============================================
+// SUBSCRIPTION STATUS
+// ============================================
+
+app.get(
+  "/api/subscription/status",
+  requireAuth,
+  async (req, res) => {
+    try {
+      if (!firestore) {
+        return sendError(
+          res,
+          503,
+          "Database unavailable."
+        );
+      }
+
+      const userRef = firestore
+        .collection("users")
+        .doc(req.user.uid);
+
+      const snapshot = await userRef.get();
+
+      if (!snapshot.exists) {
+        return sendError(
+          res,
+          404,
+          "User account not found."
+        );
+      }
+
+      const user = snapshot.data();
+
+      const subscription = user.subscription || {
+        plan: "FREE",
+        active: true,
+        expiresAt: null
+      };
+
+      let plan = subscription.plan || "FREE";
+      let active = subscription.active !== false;
+
+      let expiresAt = null;
+
+      if (subscription.expiresAt) {
+        expiresAt = subscription.expiresAt.toDate
+          ? subscription.expiresAt.toDate().toISOString()
+          : new Date(subscription.expiresAt).toISOString();
+
+        if (new Date(expiresAt).getTime() <= Date.now()) {
+          plan = "FREE";
+          active = true;
+        }
+      }
+
+      return res.json({
+        success: true,
+        plan,
+        active,
+        expiresAt,
+        referralReward: user.referralReward || "NONE",
+        paymentGatewayConfigured: false
+      });
+
+    } catch (error) {
+      console.error(
+        "Subscription status error:",
+        error.message
+      );
+
+      return sendError(
+        res,
+        500,
+        "Could not load subscription status."
+      );
+    }
+  }
+);
+
+// ============================================
+// PROTECT BROKER ROUTES
+// ============================================
+
+app.use(
+  "/api/brokers",
+  requireAuth,
+  brokersRouter
+);
+
+// ============================================
+// PART 4 CONTINUES BELOW
+// ============================================
+// ============================================
+// INDICATORS API
+// ============================================
+
+app.post(
+  "/api/indicators",
+  requireAuth,
+  rateLimit({
+    windowMs: 60_000,
+    max: 30
+  }),
+  (req, res) => {
+    try {
+      const rows = req.body?.candles;
+
+      if (!Array.isArray(rows) || rows.length < 20) {
+        return sendError(
+          res,
+          400,
+          "At least 20 valid candles are required."
+        );
+      }
+
+      const indicators = calculateIndicators(rows);
+
+      return res.json({
+        success: true,
+        indicators
+      });
+
+    } catch (error) {
+      console.error("Indicators error:", error.message);
+
+      return sendError(
+        res,
+        400,
+        "Could not calculate technical indicators."
+      );
+    }
+  }
+);
+
+// ============================================
+// SIGNAL API
+// ============================================
+
+app.post(
+  "/api/signal",
+  requireAuth,
+  rateLimit({
+    windowMs: 60_000,
+    max: 30
+  }),
+  (req, res) => {
+    try {
+      const rows = req.body?.candles;
+
+      if (!Array.isArray(rows) || rows.length < 20) {
+        return sendError(
+          res,
+          400,
+          "At least 20 valid candles are required."
+        );
+      }
+
+      const indicators = calculateIndicators(rows);
+      const signalData = calculateSignal(indicators);
+
+      const advancedPlan = calculateAdvancedPlan(
+        rows,
+        indicators,
+        signalData
+      );
+
+      return res.json({
+        success: true,
+        signal: signalData.signal,
+        bullish: signalData.bullish,
+        bearish: signalData.bearish,
+        confidenceScore: signalData.confidenceScore,
+        alignmentScore: signalData.confidenceScore,
+        reasons: signalData.reasons,
+        indicators,
+        advancedPlan
+      });
+
+    } catch (error) {
+      console.error("Signal error:", error.message);
+
+      return sendError(
+        res,
+        400,
+        "Could not calculate trading signal."
+      );
+    }
+  }
+);
+
+// ============================================
+// STOCK MARKET ANALYSIS API
+// ============================================
+
+app.get(
+  "/api/market/:symbol",
+  requireAuth,
+  rateLimit({
+    windowMs: 60_000,
+    max: 20,
+    message: "Too many stock searches. Please wait."
+  }),
+  async (req, res) => {
+    try {
+      const symbol = normalizeSymbol(req.params.symbol);
+
+      if (!symbol || symbol.length < 2) {
+        return sendError(
+          res,
+          400,
+          "Please enter a valid stock symbol."
+        );
+      }
+
+      const rows = await fetchMarketHistory(symbol);
+
+      if (rows.length < 20) {
+        return sendError(
+          res,
+          404,
+          "Not enough historical stock data available."
+        );
+      }
+
+      const indicators = calculateIndicators(rows);
+
+      const signalData = calculateSignal(indicators);
+
+      const advancedPlan = calculateAdvancedPlan(
+        rows,
+        indicators,
+        signalData
+      );
+
+      const latestRow = rows[rows.length - 1];
+
+      const aiResult = await generateAIAnalysis({
+        symbol,
+        price: latestRow.close,
+        indicators,
+        signalData,
+        advancedPlan
+      });
+
+      const chartCandles = rows.map(row => ({
+        time: row.trade_date,
+        open: row.open,
+        high: row.high,
+        low: row.low,
+        close: row.close
+      }));
+
+      return res.json({
+        success: true,
+
+        symbol,
+        price: latestRow.close,
+
+        tradeDate: latestRow.trade_date,
+        date: latestRow.trade_date,
+
+        marketMode: "Historical EOD",
+        liveData: false,
+
+        signal: signalData.signal,
+        marketSignal: signalData.signal,
+
+        bullish: signalData.bullish,
+        bearish: signalData.bearish,
+
+        confidenceScore: signalData.confidenceScore,
+        alignmentScore: signalData.confidenceScore,
+
+        reasons: signalData.reasons,
+
+        indicators,
+
+        advancedPlan,
+
+        chartCandles,
+
+        aiReport: aiResult.report,
+        aiAnalysis: aiResult.report,
+
+        aiStatus: aiResult.status,
+
+        disclaimer:
+          "Educational market analysis only. " +
+          "Not investment advice. Market prices can change."
+      });
+
+    } catch (error) {
+      console.error(
+        "Market analysis error:",
+        error.message
+      );
+
+      if (error.message === "MARKET_API_NOT_CONFIGURED") {
+        return sendError(
+          res,
+          503,
+          "Market data API is not configured."
+        );
+      }
+
+      if (error.message.startsWith("MARKET_PROVIDER_ERROR_")) {
+        return sendError(
+          res,
+          502,
+          "Market data provider is temporarily unavailable."
+        );
+      }
+
+      return sendError(
+        res,
+        500,
+        "Stock analysis failed. Please try again."
+      );
+    }
+  }
+);
+
+// ============================================
 // GEMINI CHAT API
-// =====================================
+// ============================================
 
-app.post("/api/chat", async (req, res) => {
-  try {
-    if (!ai) {
-      return res.status(503).json({
-        success: false,
-        error: "Gemini AI is not configured."
+app.post(
+  "/api/chat",
+  requireAuth,
+  rateLimit({
+    windowMs: 60_000,
+    max: 10,
+    message: "Too many AI requests. Please wait."
+  }),
+  async (req, res) => {
+    try {
+      if (!genAI) {
+        return sendError(
+          res,
+          503,
+          "Gemini AI is not configured."
+        );
+      }
+
+      const message = cleanString(
+        req.body?.message || "",
+        4000
+      );
+
+      if (!message) {
+        return sendError(
+          res,
+          400,
+          "Please enter a message."
+        );
+      }
+
+      const result = await genAI.models.generateContent({
+        model: GEMINI_MODEL,
+        contents: `
+You are AI Stock Analyst 2027.
+
+Explain Indian stock market concepts in simple Hinglish.
+
+Be educational and clear.
+Never guarantee profits.
+Never claim to know future prices.
+Never request passwords, OTPs, API keys or broker credentials.
+
+User question:
+${message}
+`
       });
-    }
 
-    const message = String(
-      req.body?.message || ""
-    ).trim();
-
-    if (!message || message.length > 4000) {
-      return res.status(400).json({
-        success: false,
-        error: "Message is required and must be under 4000 characters."
+      return res.json({
+        success: true,
+        reply: result.text || "No AI response received."
       });
+
+    } catch (error) {
+      console.error("Gemini chat error:", error.message);
+
+      return sendError(
+        res,
+        500,
+        "AI assistant is temporarily unavailable."
+      );
     }
-
-    const response = await ai.models.generateContent({
-      model,
-      contents: message
-    });
-
-    res.json({
-      success: true,
-      reply: response.text || "No response from AI."
-    });
-
-  } catch (error) {
-    console.error("Chat error:", error.message);
-
-    res.status(500).json({
-      success: false,
-      error: "Chat failed."
-    });
   }
+);
+
+// ============================================
+// UNKNOWN API ROUTE HANDLER
+// ============================================
+
+app.use("/api", (req, res) => {
+  return sendError(
+    res,
+    404,
+    "API endpoint not found."
+  );
 });
 
-// =====================================
+// ============================================
+// GENERAL ERROR HANDLER
+// ============================================
+
+app.use((error, req, res, next) => {
+  console.error("Server error:", error.message);
+
+  if (res.headersSent) {
+    return next(error);
+  }
+
+  return sendError(
+    res,
+    error.status || 500,
+    "Something went wrong. Please try again."
+  );
+});
+
+// ============================================
 // SERVER START
-// =====================================
+// ============================================
 
 app.listen(PORT, "0.0.0.0", () => {
   console.log(
     "AI Stock Analyst 2027 running on port " + PORT
+  );
+
+  console.log(
+    "Firebase:",
+    firebaseAuth ? "Configured" : "Not configured"
+  );
+
+  console.log(
+    "Gemini:",
+    genAI ? "Configured" : "Not configured"
+  );
+
+  console.log(
+    "Market API:",
+    BHARATSTOCK_API_KEY ? "Configured" : "Not configured"
   );
 });
