@@ -13,16 +13,23 @@ const PORT = process.env.PORT || 10000;
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// =====================================
+// EXPRESS CONFIGURATION
+// =====================================
+
 app.use(express.json({ limit: "100kb" }));
 app.use("/api/brokers", brokersRouter);
 
 // =====================================
-// CONFIGURATION
+// API CONFIGURATION
 // =====================================
 
 const apiKey = process.env.GEMINI_API_KEY;
 const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-const ai = apiKey ? new GoogleGenAI({ apiKey }) : null;
+
+const ai = apiKey
+  ? new GoogleGenAI({ apiKey })
+  : null;
 
 const bharatStockKey = process.env.BHARATSTOCK_API_KEY;
 const bharatStockBase = "https://bharatstockapi.com";
@@ -34,12 +41,17 @@ const resend = process.env.RESEND_API_KEY
 const EMAIL_FROM =
   process.env.RESEND_FROM_EMAIL || "onboarding@resend.dev";
 
+// =====================================
+// FIREBASE CONFIGURATION
+// =====================================
+
 let firebaseAuth = null;
 let firestore = null;
 let firebaseStatus = "not_configured";
 
 try {
-  const serviceAccountText = process.env.FIREBASE_SERVICE_ACCOUNT;
+  const serviceAccountText =
+    process.env.FIREBASE_SERVICE_ACCOUNT;
 
   if (serviceAccountText) {
     const serviceAccount = JSON.parse(serviceAccountText);
@@ -52,11 +64,15 @@ try {
 
     firebaseAuth = admin.auth();
     firestore = admin.firestore();
+
     firebaseStatus = "connected";
   }
 } catch (error) {
   firebaseStatus = "error";
-  console.error("Firebase initialization error:", error.message);
+  console.error(
+    "Firebase initialization error:",
+    error.message
+  );
 }
 
 // =====================================
@@ -75,7 +91,9 @@ function emailHash(email) {
 }
 
 function generateReferralCode() {
-  return crypto.randomBytes(5).toString("hex").toUpperCase();
+  return crypto.randomBytes(5)
+    .toString("hex")
+    .toUpperCase();
 }
 
 function requireFirebase(res) {
@@ -84,6 +102,7 @@ function requireFirebase(res) {
       success: false,
       error: "Firebase is not configured."
     });
+
     return false;
   }
 
@@ -104,7 +123,7 @@ async function verifyUserToken(req) {
 }
 
 // =====================================
-// EMAIL OTP RATE LIMIT
+// OTP RATE LIMIT
 // =====================================
 
 const otpRequestTimes = new Map();
@@ -113,7 +132,9 @@ function canSendOTP(email) {
   const now = Date.now();
   const last = otpRequestTimes.get(email) || 0;
 
-  if (now - last < 60000) return false;
+  if (now - last < 60000) {
+    return false;
+  }
 
   otpRequestTimes.set(email, now);
   return true;
@@ -133,12 +154,16 @@ function getCloses(candles) {
   }
 
   const closes = candles.map(item =>
-    typeof item === "number" ? item : Number(item?.close)
+    typeof item === "number"
+      ? item
+      : Number(item?.close)
   );
 
   if (
     closes.length < 2 ||
-    closes.some(v => !Number.isFinite(v) || v <= 0)
+    closes.some(value =>
+      !Number.isFinite(value) || value <= 0
+    )
   ) {
     throw new Error("Invalid closing prices.");
   }
@@ -151,7 +176,10 @@ function getCloses(candles) {
 // =====================================
 
 function emaSeries(values, period) {
-  if (!Array.isArray(values) || values.length < period) {
+  if (
+    !Array.isArray(values) ||
+    values.length < period
+  ) {
     return [];
   }
 
@@ -162,6 +190,7 @@ function emaSeries(values, period) {
     .reduce((sum, value) => sum + value, 0) / period;
 
   const result = Array(period - 1).fill(null);
+
   result.push(ema);
 
   for (let i = period; i < values.length; i++) {
@@ -178,9 +207,13 @@ function emaSeries(values, period) {
 function calculateEMA(values, period) {
   const series = emaSeries(values, period);
 
-  if (!series.length) return null;
+  if (!series.length) {
+    return null;
+  }
 
-  return Number(series[series.length - 1].toFixed(2));
+  return Number(
+    series[series.length - 1].toFixed(2)
+  );
 }
 
 // =====================================
@@ -188,7 +221,9 @@ function calculateEMA(values, period) {
 // =====================================
 
 function calculateRSI(values, period = 14) {
-  if (values.length <= period) return null;
+  if (values.length <= period) {
+    return null;
+  }
 
   let gains = 0;
   let losses = 0;
@@ -203,14 +238,20 @@ function calculateRSI(values, period = 14) {
   let avgGain = gains / period;
   let avgLoss = losses / period;
 
-  for (let i = period + 1; i < values.length; i++) {
+  for (
+    let i = period + 1;
+    i < values.length;
+    i++
+  ) {
     const change = values[i] - values[i - 1];
 
     avgGain =
-      (avgGain * (period - 1) + Math.max(change, 0)) / period;
+      (avgGain * (period - 1) +
+        Math.max(change, 0)) / period;
 
     avgLoss =
-      (avgLoss * (period - 1) + Math.max(-change, 0)) / period;
+      (avgLoss * (period - 1) +
+        Math.max(-change, 0)) / period;
   }
 
   if (avgLoss === 0) {
@@ -219,7 +260,9 @@ function calculateRSI(values, period = 14) {
 
   const rs = avgGain / avgLoss;
 
-  return Number((100 - 100 / (1 + rs)).toFixed(2));
+  return Number(
+    (100 - 100 / (1 + rs)).toFixed(2)
+  );
 }
 
 // =====================================
@@ -230,7 +273,9 @@ function calculateMACD(values) {
   const fast = emaSeries(values, 12);
   const slow = emaSeries(values, 26);
 
-  if (!fast.length || !slow.length) return null;
+  if (!fast.length || !slow.length) {
+    return null;
+  }
 
   const macdLine = [];
 
@@ -242,18 +287,26 @@ function calculateMACD(values) {
     }
   }
 
-  const validMacd = macdLine.filter(v => v !== null);
+  const validMacd = macdLine.filter(
+    value => value !== null
+  );
+
   const signalSeries = emaSeries(validMacd, 9);
 
-  if (!signalSeries.length) return null;
+  if (!signalSeries.length) {
+    return null;
+  }
 
   const macd = validMacd[validMacd.length - 1];
-  const signal = signalSeries[signalSeries.length - 1];
+  const signal =
+    signalSeries[signalSeries.length - 1];
 
   return {
     macd: Number(macd.toFixed(4)),
     signal: Number(signal.toFixed(4)),
-    histogram: Number((macd - signal).toFixed(4))
+    histogram: Number(
+      (macd - signal).toFixed(4)
+    )
   };
 }
 
@@ -269,21 +322,26 @@ function calculateIndicators(candles) {
   const ema20 = calculateEMA(closes, 20);
   const ema50 = calculateEMA(closes, 50);
   const ema200 = calculateEMA(closes, 200);
+
   const macdData = calculateMACD(closes);
 
   return {
     candlesReceived: closes.length,
+
     RSI14: rsi,
     EMA9: ema9,
     EMA20: ema20,
     EMA50: ema50,
     EMA200: ema200,
+
     MACD: macdData,
+
     rsi14: rsi,
     ema9,
     ema20,
     ema50,
     ema200,
+
     macd: macdData?.macd ?? null,
     macdSignal: macdData?.signal ?? null,
     macdHistogram: macdData?.histogram ?? null,
@@ -296,7 +354,12 @@ function calculateIndicators(candles) {
 // =====================================
 
 function calculateSignal(indicators, price) {
-  const { RSI14, EMA20, EMA50, MACD } = indicators;
+  const {
+    RSI14,
+    EMA20,
+    EMA50,
+    MACD
+  } = indicators;
 
   if (
     RSI14 === null ||
@@ -356,25 +419,46 @@ function calculateSignal(indicators, price) {
 // ADVANCED ANALYSIS
 // =====================================
 
-function calculateAdvancedPlan(rows, indicators, price, signal) {
+function calculateAdvancedPlan(
+  rows,
+  indicators,
+  price,
+  signal
+) {
   const recent = rows.slice(-20);
 
   const highs = recent
-    .map(r => Number(r.high))
-    .filter(v => Number.isFinite(v) && v > 0);
+    .map(row => Number(row.high))
+    .filter(value =>
+      Number.isFinite(value) && value > 0
+    );
 
   const lows = recent
-    .map(r => Number(r.low))
-    .filter(v => Number.isFinite(v) && v > 0);
+    .map(row => Number(row.low))
+    .filter(value =>
+      Number.isFinite(value) && value > 0
+    );
 
-  const support = lows.length ? Math.min(...lows) : null;
-  const resistance = highs.length ? Math.max(...highs) : null;
+  const support = lows.length
+    ? Math.min(...lows)
+    : null;
+
+  const resistance = highs.length
+    ? Math.max(...highs)
+    : null;
 
   const trueRanges = [];
 
-  for (let i = Math.max(1, rows.length - 15); i < rows.length; i++) {
+  for (
+    let i = Math.max(1, rows.length - 15);
+    i < rows.length;
+    i++
+  ) {
     const row = rows[i];
-    const previousClose = Number(rows[i - 1].close);
+
+    const previousClose =
+      Number(rows[i - 1].close);
+
     const high = Number(row.high);
     const low = Number(row.low);
 
@@ -384,7 +468,9 @@ function calculateAdvancedPlan(rows, indicators, price, signal) {
       !Number.isFinite(previousClose) ||
       high <= 0 ||
       low <= 0
-    ) continue;
+    ) {
+      continue;
+    }
 
     trueRanges.push(
       Math.max(
@@ -396,7 +482,8 @@ function calculateAdvancedPlan(rows, indicators, price, signal) {
   }
 
   const atr = trueRanges.length
-    ? trueRanges.reduce((a, b) => a + b, 0) / trueRanges.length
+    ? trueRanges.reduce((a, b) => a + b, 0) /
+      trueRanges.length
     : null;
 
   let score = 0;
@@ -405,18 +492,31 @@ function calculateAdvancedPlan(rows, indicators, price, signal) {
     score += price > indicators.EMA20 ? 1 : -1;
   }
 
-  if (indicators.EMA50 !== null && indicators.EMA20 !== null) {
-    score += indicators.EMA20 > indicators.EMA50 ? 1 : -1;
+  if (
+    indicators.EMA50 !== null &&
+    indicators.EMA20 !== null
+  ) {
+    score +=
+      indicators.EMA20 > indicators.EMA50
+        ? 1
+        : -1;
   }
 
   if (indicators.macdHistogram !== null) {
-    score += indicators.macdHistogram > 0 ? 1 : -1;
+    score +=
+      indicators.macdHistogram > 0 ? 1 : -1;
   }
 
   if (indicators.RSI14 !== null) {
-    if (indicators.RSI14 > 50 && indicators.RSI14 < 70) {
+    if (
+      indicators.RSI14 > 50 &&
+      indicators.RSI14 < 70
+    ) {
       score++;
-    } else if (indicators.RSI14 < 50 && indicators.RSI14 > 30) {
+    } else if (
+      indicators.RSI14 < 50 &&
+      indicators.RSI14 > 30
+    ) {
       score--;
     }
   }
@@ -440,13 +540,29 @@ function calculateAdvancedPlan(rows, indicators, price, signal) {
     entryPrice = Number(price.toFixed(2));
 
     if (signal === "BUY") {
-      stopLoss = Number((price - 1.5 * atr).toFixed(2));
-      target1 = Number((price + 1.5 * atr).toFixed(2));
-      target2 = Number((price + 3 * atr).toFixed(2));
+      stopLoss = Number(
+        (price - 1.5 * atr).toFixed(2)
+      );
+
+      target1 = Number(
+        (price + 1.5 * atr).toFixed(2)
+      );
+
+      target2 = Number(
+        (price + 3 * atr).toFixed(2)
+      );
     } else {
-      stopLoss = Number((price + 1.5 * atr).toFixed(2));
-      target1 = Number((price - 1.5 * atr).toFixed(2));
-      target2 = Number((price - 3 * atr).toFixed(2));
+      stopLoss = Number(
+        (price + 1.5 * atr).toFixed(2)
+      );
+
+      target1 = Number(
+        (price - 1.5 * atr).toFixed(2)
+      );
+
+      target2 = Number(
+        (price - 3 * atr).toFixed(2)
+      );
     }
 
     riskRewardRatio = "1:1 / 1:2";
@@ -454,19 +570,35 @@ function calculateAdvancedPlan(rows, indicators, price, signal) {
 
   return {
     confidenceScore,
-    confidenceType: "Technical alignment score, not probability",
-    support: support !== null ? Number(support.toFixed(2)) : null,
-    resistance: resistance !== null ? Number(resistance.toFixed(2)) : null,
+    confidenceType:
+      "Technical alignment score, not probability",
+
+    support:
+      support !== null
+        ? Number(support.toFixed(2))
+        : null,
+
+    resistance:
+      resistance !== null
+        ? Number(resistance.toFixed(2))
+        : null,
+
     entryPrice,
     stopLoss,
     target1,
     target2,
     riskRewardRatio,
-    atr: atr !== null ? Number(atr.toFixed(2)) : null,
+
+    atr:
+      atr !== null
+        ? Number(atr.toFixed(2))
+        : null,
+
     planStatus:
       entryPrice !== null
         ? `EDUCATIONAL ${signal} SETUP`
         : "NO TRADE SETUP",
+
     disclaimer:
       "Estimated levels using historical data. Not a guaranteed trading signal."
   };
@@ -512,7 +644,9 @@ Return a detailed report.
     const response = await ai.models.generateContent({
       model,
       contents: prompt,
-      config: { temperature: 0.3 }
+      config: {
+        temperature: 0.3
+      }
     });
 
     return {
@@ -528,7 +662,6 @@ Return a detailed report.
     };
   }
 }
-
 // =====================================
 // HOME PAGE AND LOGO
 // =====================================
@@ -568,12 +701,12 @@ app.get("/api/health", (req, res) => {
     emailOTP: Boolean(resend && firestore),
     referralSystem: Boolean(firestore),
     service: "AI Stock Analyst 2027",
-    version: "8.0"
+    version: "9.0"
   });
 });
 
 // =====================================
-// SEND GMAIL OTP
+// SEND EMAIL OTP
 // =====================================
 
 app.post("/api/auth/email/send-otp", async (req, res) => {
@@ -587,12 +720,15 @@ app.post("/api/auth/email/send-otp", async (req, res) => {
       });
     }
 
-    const email = cleanString(req.body?.email, 254).toLowerCase();
+    const email = cleanString(
+      req.body?.email,
+      254
+    ).toLowerCase();
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return res.status(400).json({
         success: false,
-        error: "Valid Gmail/email address is required."
+        error: "Valid email address is required."
       });
     }
 
@@ -666,15 +802,22 @@ app.post("/api/auth/email/send-otp", async (req, res) => {
 });
 
 // =====================================
-// VERIFY GMAIL OTP
+// VERIFY EMAIL OTP
 // =====================================
 
 app.post("/api/auth/email/verify-otp", async (req, res) => {
   try {
     if (!requireFirebase(res)) return;
 
-    const email = cleanString(req.body?.email, 254).toLowerCase();
-    const otp = cleanString(req.body?.otp, 6);
+    const email = cleanString(
+      req.body?.email,
+      254
+    ).toLowerCase();
+
+    const otp = cleanString(
+      req.body?.otp,
+      6
+    );
 
     if (
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
@@ -742,11 +885,15 @@ app.post("/api/auth/email/verify-otp", async (req, res) => {
 
     try {
       user = await firebaseAuth.getUserByEmail(email);
+
       user = await firebaseAuth.updateUser(user.uid, {
         emailVerified: true
       });
+
     } catch (error) {
-      if (error.code !== "auth/user-not-found") throw error;
+      if (error.code !== "auth/user-not-found") {
+        throw error;
+      }
 
       user = await firebaseAuth.createUser({
         email,
@@ -754,7 +901,8 @@ app.post("/api/auth/email/verify-otp", async (req, res) => {
       });
     }
 
-    const customToken = await firebaseAuth.createCustomToken(user.uid);
+    const customToken =
+      await firebaseAuth.createCustomToken(user.uid);
 
     await otpRef.delete();
 
@@ -784,11 +932,12 @@ app.post("/api/auth/session", async (req, res) => {
 
     const decoded = await verifyUserToken(req);
 
-    // Only verified email or verified phone accounts can count.
     const verifiedEmail =
-      decoded.email && decoded.email_verified === true;
+      decoded.email &&
+      decoded.email_verified === true;
 
-    const verifiedPhone = Boolean(decoded.phone_number);
+    const verifiedPhone =
+      Boolean(decoded.phone_number);
 
     if (!verifiedEmail && !verifiedPhone) {
       return res.status(403).json({
@@ -796,6 +945,7 @@ app.post("/api/auth/session", async (req, res) => {
         error: "Please verify your email or mobile number first."
       });
     }
+
     const uid = decoded.uid;
 
     const referralCodeInput = cleanString(
@@ -803,89 +953,96 @@ app.post("/api/auth/session", async (req, res) => {
       30
     ).toUpperCase();
 
-    const userRef = firestore.collection("users").doc(uid);
-    const claimRef = firestore.collection("referralClaims").doc(uid);
+    const userRef = firestore
+      .collection("users")
+      .doc(uid);
+
+    const claimRef = firestore
+      .collection("referralClaims")
+      .doc(uid);
 
     const ownReferralCode = generateReferralCode();
 
-    const result = await firestore.runTransaction(async transaction => {
-      // All reads happen before any writes.
-      const userSnapshot = await transaction.get(userRef);
-      const claimSnapshot = await transaction.get(claimRef);
+    const result = await firestore.runTransaction(
+      async transaction => {
+        const userSnapshot = await transaction.get(userRef);
+        const claimSnapshot = await transaction.get(claimRef);
 
-     let referralCodeRef = null;
-      let referralCodeSnapshot = null;
-      let referrerRef = null;
-      let referrerSnapshot = null;
+        if (userSnapshot.exists) {
+          return {
+            isNewUser: false,
+            referralAccepted: false
+          };
+        }
 
-      if (!userSnapshot.exists && referralCodeInput) {
-        referralCodeRef = firestore
-          .collection("referralCodes")
-          .doc(referralCodeInput);
+        let referralCodeRef = null;
+        let referralCodeSnapshot = null;
+        let referrerRef = null;
+        let referrerSnapshot = null;
 
-        referralCodeSnapshot = await transaction.get(referralCodeRef);
+        if (referralCodeInput) {
+          referralCodeRef = firestore
+            .collection("referralCodes")
+            .doc(referralCodeInput);
 
-        if (referralCodeSnapshot.exists) {
-          const referrerUid = referralCodeSnapshot.data().uid;
+          referralCodeSnapshot =
+            await transaction.get(referralCodeRef);
 
-          if (referrerUid && referrerUid !== uid) {
-            referrerRef = firestore
-              .collection("users")
-              .doc(referrerUid);
+          if (referralCodeSnapshot.exists) {
+            const referrerUid =
+              referralCodeSnapshot.data().uid;
 
-            referrerSnapshot = await transaction.get(referrerRef);
+            if (referrerUid && referrerUid !== uid) {
+              referrerRef = firestore
+                .collection("users")
+                .doc(referrerUid);
+
+              referrerSnapshot =
+                await transaction.get(referrerRef);
+            }
           }
         }
-      }
-      if (userSnapshot.exists) {
-        return {
-          isNewUser: false,
-          referralCount: userSnapshot.data().referralCount || 0,
-          rewardUnlocked: userSnapshot.data().rewardUnlocked || false,
-          referralCode: userSnapshot.data().referralCode || null,
-          subscription: userSnapshot.data().subscription || null
-        };
-      }
 
-      let referralCount = 0;
-      let rewardUnlocked = false;
-      let subscription = null;
-      let referralAccepted = false;
+        let referralAccepted = false;
+        let referralCount = 0;
+        let rewardUnlocked = false;
+        let subscription = null;
 
-      transaction.set(userRef, {
-        uid,
-        email: decoded.email || null,
-        phone: decoded.phone_number || null,
-        name: decoded.name || null,
-        referralCode: ownReferralCode,
-        referralCount: 0,
-        rewardUnlocked: false,
-        subscription: null,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        lastLogin: admin.firestore.FieldValue.serverTimestamp()
-      });
-
-      transaction.set(
-        firestore.collection("referralCodes").doc(ownReferralCode),
-        {
+        transaction.set(userRef, {
           uid,
-          createdAt: admin.firestore.FieldValue.serverTimestamp()
-        }
-      );
+          email: decoded.email || null,
+          phone: decoded.phone_number || null,
+          name: decoded.name || null,
+          referralCode: ownReferralCode,
+          referralCount: 0,
+          rewardUnlocked: false,
+          subscription: null,
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          lastLogin: admin.firestore.FieldValue.serverTimestamp()
+        });
 
-      if (
-        !claimSnapshot.exists &&
-        referralCodeSnapshot?.exists &&
-        referrerRef &&
-        referrerSnapshot?.exists
-      ) {
-        const referrerData = referrerSnapshot.data();
+        transaction.set(
+          firestore.collection("referralCodes").doc(ownReferralCode),
+          {
+            uid,
+            createdAt: admin.firestore.FieldValue.serverTimestamp()
+          }
+        );
 
-        referralCount = (referrerData.referralCount || 0) + 1;
-        rewardUnlocked = Boolean(referrerData.rewardUnlocked);
+        if (
+          !claimSnapshot.exists &&
+          referralCodeSnapshot?.exists &&
+          referrerRef &&
+          referrerSnapshot?.exists
+        ) {
+          const referrerData = referrerSnapshot.data();
 
-        const claimAlreadyExists = claimSnapshot.exists;
-        if (!claimAlreadyExists) {
+          referralCount =
+            (referrerData.referralCount || 0) + 1;
+
+          rewardUnlocked =
+            Boolean(referrerData.rewardUnlocked);
+
           referralAccepted = true;
 
           const update = {
@@ -894,11 +1051,15 @@ app.post("/api/auth/session", async (req, res) => {
           };
 
           if (referralCount >= 10 && !rewardUnlocked) {
-            const expiry = admin.firestore.Timestamp.fromDate(
-              new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-            );
+            const expiry =
+              admin.firestore.Timestamp.fromDate(
+                new Date(
+                  Date.now() + 30 * 24 * 60 * 60 * 1000
+                )
+              );
 
             rewardUnlocked = true;
+
             subscription = {
               plan: "PRO",
               status: "active",
@@ -909,7 +1070,7 @@ app.post("/api/auth/session", async (req, res) => {
 
             update.rewardUnlocked = true;
             update.subscription = subscription;
-            }
+          }
 
           transaction.update(referrerRef, update);
 
@@ -920,21 +1081,22 @@ app.post("/api/auth/session", async (req, res) => {
             createdAt: admin.firestore.FieldValue.serverTimestamp()
           });
         }
-      }
 
-      return {
-        isNewUser: true,
-        referralAccepted,
-        referralCount,
-        rewardUnlocked,
-        referralCode: ownReferralCode,
-        subscription
-      };
-    });
+        return {
+          isNewUser: true,
+          referralAccepted,
+          referralCount: 0,
+          rewardUnlocked: false,
+          referralCode: ownReferralCode,
+          subscription: null
+        };
+      }
+    );
 
     const latestUser = await userRef.get();
     const userData = latestUser.data() || {};
-res.json({
+
+    res.json({
       success: true,
       message: "Login verified successfully.",
       isNewUser: result.isNewUser,
@@ -944,7 +1106,8 @@ res.json({
         email: decoded.email || null,
         phone: decoded.phone_number || null,
         name: decoded.name || null,
-        referralCode: userData.referralCode || result.referralCode,
+        referralCode:
+          userData.referralCode || result.referralCode,
         referralCount: userData.referralCount || 0,
         referralsNeeded: Math.max(
           0,
@@ -954,7 +1117,8 @@ res.json({
         subscription: userData.subscription || null
       }
     });
-   } catch (error) {
+
+  } catch (error) {
     console.error("Firebase session error:", error.message);
 
     res.status(401).json({
@@ -974,11 +1138,10 @@ app.get("/api/referral/me", async (req, res) => {
 
     const decoded = await verifyUserToken(req);
 
-    const userRef = firestore
+    const snapshot = await firestore
       .collection("users")
-      .doc(decoded.uid);
-
-    const snapshot = await userRef.get();
+      .doc(decoded.uid)
+      .get();
 
     if (!snapshot.exists) {
       return res.status(404).json({
@@ -986,6 +1149,7 @@ app.get("/api/referral/me", async (req, res) => {
         error: "User profile not found."
       });
     }
+
     const user = snapshot.data();
 
     res.json({
@@ -1007,9 +1171,11 @@ app.get("/api/referral/me", async (req, res) => {
     });
   }
 });
+
 // =====================================
 // SUBSCRIPTION STATUS
 // =====================================
+
 app.get("/api/subscription/status", async (req, res) => {
   try {
     if (!requireFirebase(res)) return;
@@ -1033,9 +1199,13 @@ app.get("/api/subscription/status", async (req, res) => {
 
     let active = false;
 
-    if (subscription?.status === "active" && subscription.expiresAt) {
+    if (
+      subscription?.status === "active" &&
+      subscription.expiresAt
+    ) {
       active =
-        subscription.expiresAt.toDate().getTime() > Date.now();
+        subscription.expiresAt.toDate().getTime() >
+        Date.now();
     }
 
     res.json({
@@ -1044,7 +1214,8 @@ app.get("/api/subscription/status", async (req, res) => {
       active,
       expiresAt: subscription?.expiresAt || null,
       referralReward: Boolean(
-        active && subscription?.source === "referral_reward"
+        active &&
+        subscription?.source === "referral_reward"
       )
     });
 
@@ -1062,12 +1233,14 @@ app.get("/api/subscription/status", async (req, res) => {
 
 app.post("/api/indicators", (req, res) => {
   try {
-    const indicators = calculateIndicators(req.body?.candles);
+    const indicators =
+      calculateIndicators(req.body?.candles);
 
     res.json({
       success: true,
       indicators
     });
+
   } catch (error) {
     res.status(400).json({
       success: false,
@@ -1083,15 +1256,21 @@ app.post("/api/indicators", (req, res) => {
 app.post("/api/signal", (req, res) => {
   try {
     const candles = req.body?.candles;
+
     const closes = getCloses(candles);
     const indicators = calculateIndicators(candles);
+
     const price = closes[closes.length - 1];
 
-    const result = calculateSignal(indicators, price);
+    const result =
+      calculateSignal(indicators, price);
 
     res.json({
       success: true,
-      symbol: cleanString(req.body?.symbol || "UNKNOWN", 30),
+      symbol: cleanString(
+        req.body?.symbol || "UNKNOWN",
+        30
+      ),
       price,
       signal: result.signal,
       reason: result.reason,
@@ -1099,6 +1278,7 @@ app.post("/api/signal", (req, res) => {
       liveData: false,
       disclaimer: "Educational technical signal only."
     });
+
   } catch (error) {
     res.status(400).json({
       success: false,
@@ -1144,10 +1324,14 @@ app.get("/api/market/:symbol", async (req, res) => {
       signal: AbortSignal.timeout(20000)
     });
 
-    const providerData = await providerResponse.json().catch(() => ({}));
+    const providerData =
+      await providerResponse.json().catch(() => ({}));
 
     if (!providerResponse.ok) {
-      console.error("BharatStock error:", providerResponse.status);
+      console.error(
+        "BharatStock error:",
+        providerResponse.status
+      );
 
       return res.status(
         providerResponse.status === 429 ? 429 : 502
@@ -1164,7 +1348,10 @@ app.get("/api/market/:symbol", async (req, res) => {
       });
     }
 
-    if (!Array.isArray(providerData.data) || !providerData.data.length) {
+    if (
+      !Array.isArray(providerData.data) ||
+      !providerData.data.length
+    ) {
       return res.status(404).json({
         success: false,
         error: "No price history found."
@@ -1178,11 +1365,15 @@ app.get("/api/market/:symbol", async (req, res) => {
 
       const close = Number(row.close);
 
-      if (!Number.isFinite(close) || close <= 0) continue;
+      if (!Number.isFinite(close) || close <= 0) {
+        continue;
+      }
 
       const date = String(row.trade_date).slice(0, 10);
 
-      if (!date || Number.isNaN(Date.parse(date))) continue;
+      if (!date || Number.isNaN(Date.parse(date))) {
+        continue;
+      }
 
       dateMap.set(date, {
         ...row,
@@ -1192,7 +1383,9 @@ app.get("/api/market/:symbol", async (req, res) => {
     }
 
     const rows = Array.from(dateMap.values())
-      .sort((a, b) => a.trade_date.localeCompare(b.trade_date));
+      .sort((a, b) =>
+        a.trade_date.localeCompare(b.trade_date)
+      );
 
     if (rows.length < 200) {
       return res.status(422).json({
@@ -1207,8 +1400,12 @@ app.get("/api/market/:symbol", async (req, res) => {
     }));
 
     const indicators = calculateIndicators(candles);
-    const price = candles[candles.length - 1].close;
-    const result = calculateSignal(indicators, price);
+
+    const price =
+      candles[candles.length - 1].close;
+
+    const result =
+      calculateSignal(indicators, price);
 
     const advancedPlan = calculateAdvancedPlan(
       rows,
@@ -1217,7 +1414,8 @@ app.get("/api/market/:symbol", async (req, res) => {
       result.signal
     );
 
-    const tradeDate = rows[rows.length - 1].trade_date;
+    const tradeDate =
+      rows[rows.length - 1].trade_date;
 
     const chartCandles = rows
       .map(row => {
@@ -1228,7 +1426,9 @@ app.get("/api/market/:symbol", async (req, res) => {
 
         const valid =
           [open, high, low, close].every(
-            value => Number.isFinite(value) && value > 0
+            value =>
+              Number.isFinite(value) &&
+              value > 0
           ) &&
           high >= Math.max(open, close, low) &&
           low <= Math.min(open, close, high);
@@ -1246,8 +1446,12 @@ app.get("/api/market/:symbol", async (req, res) => {
       .filter(Boolean);
 
     const emaDebug = {
-      firstFiveCloses: candles.slice(0, 5).map(c => c.close),
-      lastTenCloses: candles.slice(-10).map(c => c.close),
+      firstFiveCloses:
+        candles.slice(0, 5).map(c => c.close),
+
+      lastTenCloses:
+        candles.slice(-10).map(c => c.close),
+
       latestClose: price,
       ema9: indicators.EMA9,
       ema20: indicators.EMA20,
@@ -1273,7 +1477,8 @@ app.get("/api/market/:symbol", async (req, res) => {
       advancedPlan
     };
 
-    const aiResult = await generateAIAnalysis(stockData);
+    const aiResult =
+      await generateAIAnalysis(stockData);
 
     res.json({
       success: true,
@@ -1290,13 +1495,16 @@ app.get("/api/market/:symbol", async (req, res) => {
     });
 
   } catch (error) {
-    console.error("Market data error:", error.message);
+    console.error(
+      "Market data error:",
+      error.message
+    );
 
     res.status(500).json({
       success: false,
       error:
         error.name === "TimeoutError"
-          ? "Market data request timed out."
+ ? "Market data request timed out."
           : "Could not retrieve market data."
     });
   }
@@ -1311,11 +1519,13 @@ app.post("/api/chat", async (req, res) => {
     if (!ai) {
       return res.status(503).json({
         success: false,
-        error: "Gemini AI is not configured"
+        error: "Gemini AI is not configured."
       });
     }
 
-    const message = String(req.body?.message || "").trim();
+    const message = String(
+      req.body?.message || ""
+    ).trim();
 
     if (!message || message.length > 4000) {
       return res.status(400).json({
@@ -1331,7 +1541,7 @@ app.post("/api/chat", async (req, res) => {
 
     res.json({
       success: true,
-      reply: response.text || "No response from AI"
+      reply: response.text || "No response from AI."
     });
 
   } catch (error) {
@@ -1339,7 +1549,7 @@ app.post("/api/chat", async (req, res) => {
 
     res.status(500).json({
       success: false,
-      error: "Chat failed"
+      error: "Chat failed."
     });
   }
 });
@@ -1348,6 +1558,8 @@ app.post("/api/chat", async (req, res) => {
 // SERVER START
 // =====================================
 
-app.listen(PORT, () => {
-  console.log("AI Stock Analyst 2027 running on port " + PORT);
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(
+    "AI Stock Analyst 2027 running on port " + PORT
+  );
 });
